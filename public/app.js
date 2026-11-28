@@ -1,0 +1,236 @@
+let chart;
+let categories = [];
+let txCache = [];
+let editingId = null;
+const $ = id => document.getElementById(id);
+const eur = cents => (cents / 100).toFixed(2) + ' €';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Plakātu krāsas un ikonas
+const GRADS = [
+  ['#ff7e5f', '#feb47b'], ['#6a11cb', '#2575fc'], ['#11998e', '#38ef7d'],
+  ['#ee0979', '#ff6a00'], ['#4776e6', '#8e54e4'], ['#f7971e', '#ffd200'],
+  ['#00c6ff', '#0072ff'], ['#f953c6', '#b91d73']
+];
+const ICONS = {
+  'Pārtika': '🛒', 'Transports': '🚌', 'Izklaide': '🎮',
+  'Rēķini': '🧾', 'Veselība': '💊'
+};
+const gradFor = id => GRADS[id % GRADS.length];
+const iconFor = name => ICONS[name] || '🏷️';
+const colorFor = name => {
+  const c = categories.find(c => c.name === name && c.type === 'expense');
+  return c ? gradFor(c.id)[0] : '#888';
+};
+
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+Chart.defaults.color = css('--text');
+Chart.defaults.font.family = "'Poppins', sans-serif";
+
+async function api(url, options) {
+  const res = await fetch(url, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.errors?.join(', ') || data.error || 'Kļūda');
+  return data;
+}
+
+async function loadCategories() {
+  categories = await api('/api/categories');
+  renderCategoryOptions();
+  $('fCategory').innerHTML = '<option value="">Visas kategorijas</option>' +
+    categories.map(c =>
+      `<option value="${c.id}">${esc(c.name)} (${c.type === 'income' ? 'ien.' : 'izd.'})</option>`).join('');
+}
+
+function renderCategoryOptions() {
+  const type = $('type').value;
+  $('category').innerHTML = categories
+    .filter(c => c.type === type)
+    .map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+}
+
+function renderPosters(byCategory) {
+  const spent = Object.fromEntries(byCategory.map(c => [c.name, c.total_cents]));
+  $('posters').innerHTML = categories
+    .filter(c => c.type === 'expense')
+    .map(c => {
+      const [a, b] = gradFor(c.id);
+      return `<button type="button" class="poster" data-id="${c.id}" style="--a:${a};--b:${b}">
+        <span class="poster-icon">${iconFor(c.name)}</span>
+        <span class="poster-info">
+          <strong>${esc(c.name)}</strong>
+          <small>${eur(spent[c.name] || 0)}</small>
+        </span>
+      </button>`;
+    }).join('');
+}
+
+async function loadDashboard(month) {
+  const r = await api(`/api/reports/monthly?month=${month}`);
+  $('balance').textContent = eur(r.balance_cents);
+  $('income').textContent = eur(r.income_cents);
+  $('expense').textContent = eur(r.expense_cents);
+
+  renderPosters(r.byCategory);
+
+  chart?.destroy(); // svarīgi, lai grafiks atjaunotos pēc izmaiņām
+  $('chartEmpty').hidden = r.byCategory.length > 0;
+  if (!r.byCategory.length) return;
+  chart = new Chart($('categoryChart'), {
+    type: 'doughnut',
+    data: {
+      labels: r.byCategory.map(c => c.name),
+      datasets: [{
+        data: r.byCategory.map(c => c.total_cents / 100),
+        backgroundColor: r.byCategory.map(c => colorFor(c.name)),
+        borderColor: css('--panel'),
+        borderWidth: 3
+      }]
+    },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+  });
+}
+
+async function loadTransactions(month) {
+  const p = new URLSearchParams({ month });
+  if ($('fSearch').value.trim()) p.set('q', $('fSearch').value.trim());
+  if ($('fType').value) p.set('type', $('fType').value);
+  if ($('fCategory').value) p.set('category_id', $('fCategory').value);
+
+  txCache = await api('/api/transactions?' + p);
+  $('empty').hidden = txCache.length > 0;
+  $('txBody').innerHTML = txCache.map(t => `
+    <tr>
+      <td>${esc(t.transaction_date)}</td>
+      <td>${esc(t.title)}</td>
+      <td>${esc(t.category_name)}</td>
+      <td class="${t.type}">${t.type === 'expense' ? '−' : '+'}${eur(t.amount_cents)}</td>
+      <td class="actions">
+        <button class="edit" data-id="${t.id}">Labot</button>
+        <button class="del" data-id="${t.id}">Dzēst</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function refresh() {
+  const month = $('month').value;
+  try {
+    await Promise.all([loadDashboard(month), loadTransactions(month)]);
+  } catch (e) {
+    $('error').textContent = 'Neizdevās ielādēt datus: ' + e.message;
+  }
+}
+
+$('type').addEventListener('change', renderCategoryOptions);
+$('month').addEventListener('change', refresh);
+
+// Klikšķis uz plakāta: sagatavo formu izdevumam šajā kategorijā
+$('posters').addEventListener('click', e => {
+  const poster = e.target.closest('.poster');
+  if (!poster) return;
+  $('type').value = 'expense';
+  renderCategoryOptions();
+  $('category').value = poster.dataset.id;
+  $('formPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('title').focus({ preventScroll: true });
+});
+
+function resetForm() {
+  editingId = null;
+  $('txForm').reset();
+  $('date').value = new Date().toISOString().slice(0, 10);
+  renderCategoryOptions();
+  $('formTitle').textContent = 'Jauns darījums';
+  $('submitBtn').textContent = 'Pievienot';
+  $('cancelEdit').hidden = true;
+}
+
+$('txForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('error').textContent = '';
+  const url = editingId ? `/api/transactions/${editingId}` : '/api/transactions';
+  try {
+    await api(url, {
+      method: editingId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: $('title').value,
+        amount: $('amount').value,
+        type: $('type').value,
+        category_id: $('category').value,
+        transaction_date: $('date').value,
+        description: $('description').value
+      })
+    });
+    resetForm();
+    refresh();
+  } catch (err) {
+    $('error').textContent = err.message;
+  }
+});
+
+$('cancelEdit').addEventListener('click', resetForm);
+
+$('txBody').addEventListener('click', async e => {
+  const editBtn = e.target.closest('.edit');
+  const delBtn = e.target.closest('.del');
+
+  if (editBtn) {
+    const t = txCache.find(x => x.id == editBtn.dataset.id);
+    if (!t) return;
+    editingId = t.id;
+    $('type').value = t.type;
+    renderCategoryOptions();
+    $('category').value = t.category_id;
+    $('title').value = t.title;
+    $('amount').value = (t.amount_cents / 100).toFixed(2);
+    $('date').value = t.transaction_date;
+    $('description').value = t.description || '';
+    $('formTitle').textContent = 'Labot darījumu';
+    $('submitBtn').textContent = 'Saglabāt';
+    $('cancelEdit').hidden = false;
+    $('formPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  if (delBtn && confirm('Dzēst šo darījumu?')) {
+    try {
+      await api(`/api/transactions/${delBtn.dataset.id}`, { method: 'DELETE' });
+      if (editingId == delBtn.dataset.id) resetForm();
+      refresh();
+    } catch (err) {
+      $('error').textContent = err.message;
+    }
+  }
+});
+
+// Filtri
+let searchTimer;
+const reloadList = () => loadTransactions($('month').value).catch(e => $('error').textContent = e.message);
+$('fSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(reloadList, 250); });
+$('fType').addEventListener('change', reloadList);
+$('fCategory').addEventListener('change', reloadList);
+
+function setTheme(theme, redraw = true) {
+ document.documentElement.dataset.theme = theme;
+ try { localStorage.setItem('theme', theme); } catch (e) {}
+ document.querySelectorAll('#themeToggle button').forEach(b =>
+   b.classList.toggle('active', b.dataset.theme === theme));
+ Chart.defaults.color = css('--text');
+ if (redraw) refresh(); // pārzīmē grafiku jaunajās krāsās
+}
+
+$('themeToggle').addEventListener('click', e => {
+ const btn = e.target.closest('button');
+ if (btn) setTheme(btn.dataset.theme);
+});
+
+(async function init() {
+  setTheme(document.documentElement.dataset.theme || 'dark', false);
+  const today = new Date().toISOString().slice(0, 10);
+  $('month').value = today.slice(0, 7);
+  $('date').value = today;
+  await loadCategories();
+  refresh();
+})();

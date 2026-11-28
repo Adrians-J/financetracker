@@ -1,0 +1,180 @@
+:root {
+  --bg: #0f1115;
+  --panel: #181b22;
+  --border: #262a33;
+  --text: #e8eaf0;
+  --muted: #8b92a3;
+  --accent: #ff7a3c;
+  --green: #3ddc84;
+  --red: #ff5d6c;
+  --topbar: rgba(15, 17, 21, .92);
+  --input-bg: #0f1115;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f3f4f8;
+  --panel: #ffffff;
+  --border: #e1e4ec;
+  --text: #1c2030;
+  --muted: #6b7285;
+  --green: #1a9d52;
+  --red: #d63a4a;
+  --topbar: rgba(255, 255, 255, .92);
+  --input-bg: #f7f8fb;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Poppins', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Galvene */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--topbar);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1600px; margin: 0 auto; padding: .8rem 1.5rem;
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+}
+.topbar-right { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.logo { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.logo span { color: var(--accent); }
+
+main {
+  max-width: 1600px; margin: 1.5rem auto; padding: 0 1.5rem;
+  display: grid; gap: 1.5rem;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.col { display: grid; gap: 1.5rem; min-width: 0; }
+
+h2 { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 600; }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; }
+.hint, .muted { color: var(--muted); font-size: .85rem; }
+
+/* Statistikas kartītes */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.stat {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.1rem 1.3rem;
+}
+.stat span { display: block; color: var(--muted); font-size: .85rem; margin-bottom: .2rem; }
+.stat strong { font-size: 1.7rem; font-weight: 700; }
+.stat.income strong, td.income { color: var(--green); }
+.stat.expense strong, td.expense { color: var(--red); }
+
+/* Plakāti */
+.poster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+  gap: 1rem;
+}
+.poster {
+  position: relative; overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border: 0; border-radius: 12px; padding: 0;
+  background: linear-gradient(160deg, var(--a), var(--b));
+  color: #fff; cursor: pointer; text-align: left;
+  font-family: inherit;
+  transition: transform .2s, box-shadow .2s;
+}
+.poster:hover { transform: translateY(-6px); box-shadow: 0 12px 24px rgba(0, 0, 0, .5); }
+.poster-icon {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 3rem; padding-bottom: 2.5rem;
+}
+.poster-info {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 2rem .8rem .8rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .8));
+  display: flex; flex-direction: column;
+}
+.poster-info strong { font-size: .95rem; font-weight: 600; }
+.poster-info small { font-size: .85rem; opacity: .9; }
+
+/* Paneļi */
+.panel {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.2rem 1.3rem;
+}
+.chart-box { height: 280px; }
+
+/* Forma */
+#txForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem; }
+input, select, button { font-family: inherit; font-size: .95rem; }
+input, select {
+  padding: .65rem .8rem; border-radius: 8px;
+  background: var(--input-bg); color: var(--text); border: 1px solid var(--border);
+}
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+button.primary {
+  padding: .65rem 1rem; border: 0; border-radius: 8px;
+  background: var(--accent); color: #fff; font-weight: 600; cursor: pointer;
+}
+button.primary:hover { filter: brightness(1.1); }
+.error { color: var(--red); min-height: 1.2em; margin: .6rem 0 0; }
+
+/* Tabula */
+.table-wrap { overflow: auto; max-height: 420px; }
+thead th { position: sticky; top: 0; background: var(--panel); }
+table { width: 100%; border-collapse: collapse; }
+th { color: var(--muted); font-weight: 500; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+th, td { text-align: left; padding: .7rem .6rem; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: 0; }
+button.del {
+  background: transparent; color: var(--red); border: 1px solid var(--red);
+  border-radius: 6px; padding: .25rem .6rem; font-size: .8rem; cursor: pointer;
+}
+button.del:hover { background: var(--red); color: #fff; }
+
+@media (max-width: 600px) {
+  .poster-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat strong { font-size: 1.4rem; }
+}
+
+/* Motīva slēdzis */
+.theme-toggle {
+  display: inline-flex; padding: 3px; gap: 3px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+}
+.theme-toggle button {
+  border: 0; background: transparent; color: var(--muted);
+  padding: .4rem .9rem; border-radius: 999px;
+  font-family: inherit; font-size: .85rem; font-weight: 500; cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.theme-toggle button:hover { color: var(--text); }
+.theme-toggle button.active { background: var(--accent); color: #fff; }
+
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; }
+}
+
+.filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: .6rem; margin-bottom: 1rem; }
+button.ghost {
+  padding: .65rem 1rem; border-radius: 8px; cursor: pointer;
+  background: transparent; color: var(--text); border: 1px solid var(--border);
+}
+button.ghost:hover { border-color: var(--accent); color: var(--accent); }
+button.edit {
+  background: transparent; color: var(--accent); border: 1px solid var(--accent);
+  border-radius: 6px; padding: .25rem .6rem; font-size: .8rem; cursor: pointer;
+}
+button.edit:hover { background: var(--accent); color: #fff; }
+td.actions { white-space: nowrap; }
+td.actions button + button { margin-left: .4rem; }
+@media (max-width: 600px) { .filters { grid-template-columns: 1fr; } }

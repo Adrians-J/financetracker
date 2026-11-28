@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FinanceTracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'; }
+    catch (e) { document.documentElement.dataset.theme = 'dark'; }
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1 class="logo">Finance<span>Tracker</span></h1>
+      <div class="topbar-right">
+        <div id="themeToggle" class="theme-toggle" role="group" aria-label="Motīvs">
+          <button type="button" data-theme="dark">🌙 Tumšs</button>
+          <button type="button" data-theme="light">☀️ Gaišs</button>
+        </div>
+        <input type="month" id="month">
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats">
+      <div class="stat"><span>Bilance</span><strong id="balance">0.00 €</strong></div>
+      <div class="stat income"><span>Ienākumi</span><strong id="income">0.00 €</strong></div>
+      <div class="stat expense"><span>Izdevumi</span><strong id="expense">0.00 €</strong></div>
+    </section>
+
+    <div class="layout">
+    <div class="col">
+    <section>
+      <div class="section-head">
+        <h2>Kategorijas</h2>
+        <span class="hint">Uzspied uz plakāta, lai pievienotu izdevumu</span>
+      </div>
+      <div id="posters" class="poster-grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Izdevumu sadalījums</h2>
+      <div class="chart-box"><canvas id="categoryChart"></canvas></div>
+      <p id="chartEmpty" class="muted" hidden>Šim mēnesim nav izdevumu.</p>
+    </section>
+
+    </div>
+    <div class="col">
+    <section class="panel" id="formPanel">
+      <h2 id="formTitle">Jauns darījums</h2>
+      <form id="txForm">
+        <select id="type">
+          <option value="expense">Izdevums</option>
+          <option value="income">Ienākums</option>
+        </select>
+        <input id="title" placeholder="Nosaukums" required>
+        <input id="amount" type="number" step="0.01" min="0.01" placeholder="Summa" required>
+        <select id="category"></select>
+        <input id="date" type="date" required>
+        <input id="description" placeholder="Apraksts (pēc izvēles)">
+        <button type="submit" class="primary" id="submitBtn">Pievienot</button>
+        <button type="button" class="ghost" id="cancelEdit" hidden>Atcelt</button>
+      </form>
+      <p id="error" class="error"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Darījumi</h2>
+      <div class="filters">
+        <input id="fSearch" placeholder="Meklēt nosaukumā...">
+        <select id="fType">
+          <option value="">Visi veidi</option>
+          <option value="expense">Izdevumi</option>
+          <option value="income">Ienākumi</option>
+        </select>
+        <select id="fCategory"><option value="">Visas kategorijas</option></select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Datums</th><th>Nosaukums</th><th>Kategorija</th><th>Summa</th><th></th></tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="muted" hidden>Nav darījumu.</p>
+    </section>
+    </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
