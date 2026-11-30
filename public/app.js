@@ -2,6 +2,7 @@ let chart;
 let categories = [];
 let txCache = [];
 let editingId = null;
+let budgets = [];
 const $ = id => document.getElementById(id);
 const eur = cents => (cents / 100).toFixed(2) + ' €';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -41,6 +42,9 @@ async function loadCategories() {
   $('fCategory').innerHTML = '<option value="">Visas kategorijas</option>' +
     categories.map(c =>
       `<option value="${c.id}">${esc(c.name)} (${c.type === 'income' ? 'ien.' : 'izd.'})</option>`).join('');
+  $('bCategory').innerHTML = '<option value="">Visi izdevumi kopā</option>' +
+    categories.filter(c => c.type === 'expense')
+      .map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
 }
 
 function renderCategoryOptions() {
@@ -56,11 +60,18 @@ function renderPosters(byCategory) {
     .filter(c => c.type === 'expense')
     .map(c => {
       const [a, b] = gradFor(c.id);
+      const bud = budgets.find(x => x.category_id === c.id);
+      let extra = `<small>${eur(spent[c.name] || 0)}</small>`;
+      if (bud) {
+        const pct = Math.min(100, Math.round(bud.spent_cents / bud.amount_cents * 100));
+        extra = `<span class="bar ${bud.exceeded ? 'over' : ''}"><i style="width:${pct}%"></i></span>
+                 <small>${eur(bud.spent_cents)} / ${eur(bud.amount_cents)}</small>`;
+      }
       return `<button type="button" class="poster" data-id="${c.id}" style="--a:${a};--b:${b}">
         <span class="poster-icon">${iconFor(c.name)}</span>
         <span class="poster-info">
           <strong>${esc(c.name)}</strong>
-          <small>${eur(spent[c.name] || 0)}</small>
+          ${extra}
         </span>
       </button>`;
     }).join('');
@@ -113,9 +124,33 @@ async function loadTransactions(month) {
     </tr>`).join('');
 }
 
+async function loadBudgets(month) {
+  const [y, m] = month.split('-').map(Number);
+  budgets = await api(`/api/budgets?month=${m}&year=${y}`);
+  renderBudgets();
+}
+
+function renderBudgets() {
+  $('budgetList').innerHTML = budgets.length ? budgets.map(b => {
+    const pct = Math.min(100, Math.round(b.spent_cents / b.amount_cents * 100));
+    return `<div class="budget-row">
+      <div class="budget-top">
+        <strong>${esc(b.category_name || 'Visi izdevumi kopā')}</strong>
+        <span>${eur(b.spent_cents)} / ${eur(b.amount_cents)}</span>
+      </div>
+      <span class="bar ${b.exceeded ? 'over' : ''}"><i style="width:${pct}%"></i></span>
+      <small class="${b.exceeded ? 'over-text' : 'muted'}">
+        ${b.exceeded ? 'Pārsniegts par ' + eur(-b.remaining_cents) : 'Atlicis ' + eur(b.remaining_cents)}
+      </small>
+      <button class="del" data-id="${b.id}">Dzēst</button>
+    </div>`;
+  }).join('') : '<p class="muted">Šim mēnesim budžeti nav iestatīti.</p>';
+}
+
 async function refresh() {
   const month = $('month').value;
   try {
+    await loadBudgets(month);
     await Promise.all([loadDashboard(month), loadTransactions(month)]);
     await loadReport(month);
   } catch (e) {
@@ -260,6 +295,39 @@ async function loadReport(month) {
 
   $('csvLink').href = `/api/reports/export?month=${month}`;
 }
+
+$('budgetForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('bError').textContent = '';
+  const [y, m] = $('month').value.split('-').map(Number);
+  try {
+    await api('/api/budgets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        category_id: $('bCategory').value ? Number($('bCategory').value) : null,
+        month: m,
+        year: y,
+        amount: $('bAmount').value
+      })
+    });
+    $('bAmount').value = '';
+    refresh();
+  } catch (err) {
+    $('bError').textContent = err.message;
+  }
+});
+
+$('budgetList').addEventListener('click', async e => {
+  const btn = e.target.closest('.del');
+  if (!btn || !confirm('Dzēst šo budžetu?')) return;
+  try {
+    await api(`/api/budgets/${btn.dataset.id}`, { method: 'DELETE' });
+    refresh();
+  } catch (err) {
+    $('bError').textContent = err.message;
+  }
+});
 
 function setTheme(theme, redraw = true) {
  document.documentElement.dataset.theme = theme;

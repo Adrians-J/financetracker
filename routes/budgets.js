@@ -39,4 +39,10 @@ router.post('/', (req, res) => {
   res.status(201).json({ ok: true });
 });
 
+router.delete('/:id', (req, res) => {
+  const info = db.prepare('DELETE FROM budgets WHERE id = ?').run(req.params.id);
+  if (!info.changes) return res.status(404).json({ error: 'Nav atrasts' });
+  res.json({ ok: true });
+});
+
 module.exports = router;

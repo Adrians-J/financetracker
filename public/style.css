@@ -189,3 +189,14 @@ td.actions button + button { margin-left: .4rem; }
 .top-row { display: grid; grid-template-columns: 110px 1fr auto; gap: .7rem; align-items: center; padding: .35rem 0; }
 .bar { display: block; height: 8px; border-radius: 999px; background: rgba(128, 128, 128, .25); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+#budgetForm { display: grid; grid-template-columns: 1.5fr 1fr auto; gap: .6rem; }
+.budget-row { padding: .8rem 0; border-bottom: 1px solid var(--border); display: grid; gap: .35rem; }
+.budget-row:last-child { border-bottom: 0; }
+.budget-top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.budget-row button.del { justify-self: start; }
+.over-text { color: var(--red); font-size: .85rem; }
+.bar.over i { background: var(--red); }
+.poster .bar { margin: .35rem 0 .2rem; background: rgba(255, 255, 255, .3); }
+.poster .bar i { background: #fff; }
+.poster .bar.over i { background: #ff4d5e; }
+@media (max-width: 600px) { #budgetForm { grid-template-columns: 1fr; } }

@@ -52,6 +52,17 @@
     </section>
 
     <section class="panel">
+      <h2>Mēneša budžeti</h2>
+      <form id="budgetForm">
+        <select id="bCategory"></select>
+        <input id="bAmount" type="number" step="0.01" min="0.01" placeholder="Budžets (€)" required>
+        <button type="submit" class="primary">Saglabāt</button>
+      </form>
+      <p id="bError" class="error"></p>
+      <div id="budgetList"></div>
+    </section>
+
+    <section class="panel">
       <div class="section-head">
         <h2>Mēneša pārskats</h2>
         <a id="csvLink" class="ghost-link" href="#">⬇ Lejupielādēt CSV</a>
