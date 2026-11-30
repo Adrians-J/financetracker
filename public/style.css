@@ -187,6 +187,5 @@ td.actions button + button { margin-left: .4rem; }
 .report-table { margin-bottom: 1.2rem; }
 .report-table td:not(:first-child), .report-table th:not(:first-child) { text-align: right; }
 .top-row { display: grid; grid-template-columns: 110px 1fr auto; gap: .7rem; align-items: center; padding: .35rem 0; }
-.top-row .bar i { background: var(--accent); }
 .bar { display: block; height: 8px; border-radius: 999px; background: rgba(128, 128, 128, .25); overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--green); border-radius: 999px; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
