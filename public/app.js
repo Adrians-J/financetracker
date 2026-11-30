@@ -117,6 +117,7 @@ async function refresh() {
   const month = $('month').value;
   try {
     await Promise.all([loadDashboard(month), loadTransactions(month)]);
+    await loadReport(month);
   } catch (e) {
     $('error').textContent = 'Neizdevās ielādēt datus: ' + e.message;
   }
@@ -211,6 +212,54 @@ const reloadList = () => loadTransactions($('month').value).catch(e => $('error'
 $('fSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(reloadList, 250); });
 $('fType').addEventListener('change', reloadList);
 $('fCategory').addEventListener('change', reloadList);
+
+// Mēneša pārskats
+const prevMonth = ym => {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+
+async function loadReport(month) {
+  const prev = prevMonth(month);
+  const [cur, old] = await Promise.all([
+    api(`/api/reports/monthly?month=${month}`),
+    api(`/api/reports/monthly?month=${prev}`)
+  ]);
+
+  // upGood: true, ja pieaugums ir labi (ienākumi, bilance), false izdevumiem
+  const row = (label, c, p, upGood) => {
+    const diff = c - p;
+    const cls = diff === 0 ? 'muted' : ((diff > 0) === upGood ? 'income' : 'expense');
+    const sign = diff > 0 ? '+' : diff < 0 ? '−' : '';
+    return `<tr><td>${label}</td><td>${eur(c)}</td><td>${eur(p)}</td>
+            <td class="${cls}">${sign}${eur(Math.abs(diff))}</td></tr>`;
+  };
+
+  const top = cur.byCategory.slice(0, 5);
+  const max = top.length ? top[0].total_cents : 1;
+
+  $('report').innerHTML = `
+    <div class="table-wrap">
+      <table class="report-table">
+        <thead><tr><th></th><th>${month}</th><th>${prev}</th><th>Starpība</th></tr></thead>
+        <tbody>
+          ${row('Ienākumi', cur.income_cents, old.income_cents, true)}
+          ${row('Izdevumi', cur.expense_cents, old.expense_cents, false)}
+          ${row('Bilance', cur.balance_cents, old.balance_cents, true)}
+        </tbody>
+      </table>
+    </div>
+    <h3 style="font-size:1rem;margin:0 0 .5rem">Lielākās izdevumu kategorijas</h3>
+    ${top.length ? top.map(c => `
+      <div class="top-row">
+        <span>${esc(c.name)}</span>
+        <span class="bar"><i style="width:${Math.round(c.total_cents / max * 100)}%"></i></span>
+        <span>${eur(c.total_cents)}</span>
+      </div>`).join('') : '<p class="muted">Šim mēnesim nav izdevumu.</p>'}`;
+
+  $('csvLink').href = `/api/reports/export?month=${month}`;
+}
 
 function setTheme(theme, redraw = true) {
  document.documentElement.dataset.theme = theme;

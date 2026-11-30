@@ -178,3 +178,15 @@ button.edit:hover { background: var(--accent); color: #fff; }
 td.actions { white-space: nowrap; }
 td.actions button + button { margin-left: .4rem; }
 @media (max-width: 600px) { .filters { grid-template-columns: 1fr; } }
+
+.ghost-link {
+  font-size: .85rem; color: var(--accent); text-decoration: none;
+  border: 1px solid var(--accent); border-radius: 8px; padding: .35rem .8rem;
+}
+.ghost-link:hover { background: var(--accent); color: #fff; }
+.report-table { margin-bottom: 1.2rem; }
+.report-table td:not(:first-child), .report-table th:not(:first-child) { text-align: right; }
+.top-row { display: grid; grid-template-columns: 110px 1fr auto; gap: .7rem; align-items: center; padding: .35rem 0; }
+.top-row .bar i { background: var(--accent); }
+.bar { display: block; height: 8px; border-radius: 999px; background: rgba(128, 128, 128, .25); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--green); border-radius: 999px; }
