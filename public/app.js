@@ -294,7 +294,7 @@ async function loadReport(month) {
         <span>${eur(c.total_cents)}</span>
       </div>`).join('') : '<p class="muted">Šim mēnesim nav izdevumu.</p>'}`;
 
-  $('csvLink').href = `/api/reports/export?month=${month}`;
+  $('csvLink').href = `/api/reports/pdf?month=${month}`;
 }
 
 $('budgetForm').addEventListener('submit', async e => {
