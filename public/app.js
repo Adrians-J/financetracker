@@ -162,17 +162,6 @@ async function refresh() {
 $('type').addEventListener('change', renderCategoryOptions);
 $('month').addEventListener('change', refresh);
 
-// Klikšķis uz plakāta: sagatavo formu izdevumam šajā kategorijā
-$('posters').addEventListener('click', e => {
-  const poster = e.target.closest('.poster');
-  if (!poster) return;
-  $('type').value = 'expense';
-  renderCategoryOptions();
-  $('category').value = poster.dataset.id;
-  $('formPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  $('title').focus({ preventScroll: true });
-});
-
 function resetForm() {
   editingId = null;
   $('txForm').reset();
@@ -391,6 +380,151 @@ $('catList').addEventListener('click', async e => {
   }
 });
 
+// Skatu pārslēgšana
+function showView(name) {
+  const btn = document.querySelector(`#nav button[data-view="${name}"]`)
+           || document.querySelector('#nav button');
+  name = btn.dataset.view;
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'view-' + name);
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b === btn));
+  $('viewTitle').textContent = btn.dataset.title;
+  try { localStorage.setItem('view', name); } catch (e) {}
+  chart?.resize();
+}
+
+$('nav').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) showView(b.dataset.view);
+});
+
+// Kategorijas logs
+let modalCat = null;
+
+function closeModal() { $('modal').hidden = true; modalCat = null; }
+
+async function openCategory(id) {
+  modalCat = categories.find(c => c.id == id);
+  if (!modalCat) return;
+  $('modal').hidden = false;
+  await renderModal();
+}
+
+async function renderModal() {
+  if (!modalCat) return;
+  const month = $('month').value;
+  const [y, m] = month.split('-').map(Number);
+  let rows;
+  try {
+    rows = await api(`/api/transactions?month=${month}&category_id=${modalCat.id}`);
+  } catch (e) {
+    $('modalBody').innerHTML = `<p class="error">${esc(e.message)}</p>`;
+    return;
+  }
+
+  const total = rows.reduce((s, t) => s + t.amount_cents, 0);
+  const bud = budgets.find(b => b.category_id === modalCat.id);
+  const today = new Date().toISOString().slice(0, 10);
+  const defDate = today.startsWith(month) ? today : month + '-01';
+  const lastDay = String(new Date(y, m, 0).getDate()).padStart(2, '0');
+
+  const budgetHtml = bud ? `
+    <span class="bar ${bud.exceeded ? 'over' : ''}"><i style="width:${Math.min(100, Math.round(bud.spent_cents / bud.amount_cents * 100))}%"></i></span>
+    <small class="${bud.exceeded ? 'over-text' : 'muted'}">
+      Budžets ${eur(bud.amount_cents)} · ${bud.exceeded ? 'pārsniegts par ' + eur(-bud.remaining_cents) : 'atlicis ' + eur(bud.remaining_cents)}
+    </small>` : '<small class="muted">Šim mēnesim budžets nav iestatīts.</small>';
+
+  const list = rows.length ? rows.map(t => `
+    <div class="modal-tx">
+      <span><strong>${esc(t.title)}</strong><br><small class="muted">${esc(t.transaction_date)}</small></span>
+      <span class="expense">−${eur(t.amount_cents)}</span>
+      <button class="del" data-id="${t.id}">Dzēst</button>
+    </div>`).join('') : '<p class="muted">Šim mēnesim nav izdevumu šajā kategorijā.</p>';
+
+  $('modalBody').innerHTML = `
+    <div class="modal-head">
+      <span class="modal-icon">${iconFor(modalCat.name)}</span>
+      <div><h2>${esc(modalCat.name)}</h2><span class="muted">${month}</span></div>
+    </div>
+    <div class="modal-total">${eur(total)}</div>
+    ${budgetHtml}
+
+    <div class="modal-section">
+      <h3>Pievienot izdevumu</h3>
+      <form id="quickForm">
+        <input class="full" id="qTitle" placeholder="Nosaukums" required>
+        <input id="qAmount" type="number" step="0.01" min="0.01" placeholder="Summa" required>
+        <input id="qDate" type="date" value="${defDate}" min="${month}-01" max="${month}-${lastDay}" required>
+        <button type="submit" class="primary full">Pievienot</button>
+      </form>
+    </div>
+
+    <div class="modal-section">
+      <h3>Mēneša budžets</h3>
+      <form id="quickBudget" class="mini-form">
+        <input id="qBudget" type="number" step="0.01" min="0.01" placeholder="Budžets (€)" required>
+        <button type="submit" class="primary">Saglabāt</button>
+      </form>
+    </div>
+
+    <p id="qError" class="error"></p>
+
+    <div class="modal-section">
+      <h3>Izdevumi šajā mēnesī</h3>
+      ${list}
+    </div>`;
+}
+
+$('posters').addEventListener('click', e => {
+  const poster = e.target.closest('.poster');
+  if (poster) openCategory(poster.dataset.id);
+});
+
+$('modalBody').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!modalCat) return;
+  $('qError').textContent = '';
+  const headers = { 'Content-Type': 'application/json' };
+  try {
+    if (e.target.id === 'quickForm') {
+      await api('/api/transactions', {
+        method: 'POST', headers,
+        body: JSON.stringify({
+          title: $('qTitle').value, amount: $('qAmount').value, type: 'expense',
+          category_id: modalCat.id, transaction_date: $('qDate').value, description: ''
+        })
+      });
+    } else if (e.target.id === 'quickBudget') {
+      const [y, m] = $('month').value.split('-').map(Number);
+      await api('/api/budgets', {
+        method: 'POST', headers,
+        body: JSON.stringify({ category_id: modalCat.id, month: m, year: y, amount: $('qBudget').value })
+      });
+    } else {
+      return;
+    }
+    await refresh();
+    await renderModal();
+  } catch (err) {
+    $('qError').textContent = err.message;
+  }
+});
+
+$('modalBody').addEventListener('click', async e => {
+  const btn = e.target.closest('.del');
+  if (!btn || !confirm('Dzēst šo darījumu?')) return;
+  try {
+    await api(`/api/transactions/${btn.dataset.id}`, { method: 'DELETE' });
+    await refresh();
+    await renderModal();
+  } catch (err) {
+    $('qError').textContent = err.message;
+  }
+});
+
+$('modalClose').addEventListener('click', closeModal);
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
 function setTheme(theme, redraw = true) {
  document.documentElement.dataset.theme = theme;
  try { localStorage.setItem('theme', theme); } catch (e) {}
@@ -407,6 +541,9 @@ $('themeToggle').addEventListener('click', e => {
 
 (async function init() {
   setTheme(document.documentElement.dataset.theme || 'dark', false);
+  let savedView = 'dashboard';
+  try { savedView = localStorage.getItem('view') || 'dashboard'; } catch (e) {}
+  showView(savedView);
   const today = new Date().toISOString().slice(0, 10);
   $('month').value = today.slice(0, 7);
   $('date').value = today;

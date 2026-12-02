@@ -61,6 +61,7 @@ Testēšanas rezultāti ir failā [TESTING.md](TESTING.md).
 
 ## Zināmās problēmas un ierobežojumi
 - Nav lietotāju kontu un autorizācijas: dati ir kopīgi visiem, kas atver lietotni.
+- Produkcijā bezmaksas Render hostinga datubāzes dati netiek pastāvīgi saglabāti un var pazust pēc restarta vai atkārtotas izvietošanas.
 - Kategoriju ikonas ir piesaistītas nosaukumam; jaunām kategorijām tiek rādīta noklusējuma ikona.
 - Valūta ir fiksēta (EUR).
 - Darījuma veida un kategorijas veida atbilstība serverī netiek pārbaudīta.

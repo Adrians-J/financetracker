@@ -15,120 +15,166 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <h1 class="logo">Finance<span>Tracker</span></h1>
+<div class="app">
+
+  <aside class="sidebar">
+    <h1 class="logo logo-side">Finance<span>Tracker</span></h1>
+    <nav id="nav">
+      <button type="button" data-view="dashboard" data-title="Panelis" class="active"><span class="ni">🏠</span><span>Panelis</span></button>
+      <button type="button" data-view="transactions" data-title="Darījumi"><span class="ni">💸</span><span>Darījumi</span></button>
+      <button type="button" data-view="categories" data-title="Kategorijas"><span class="ni">🏷️</span><span>Kategorijas</span></button>
+      <button type="button" data-view="budgets" data-title="Budžeti"><span class="ni">🎯</span><span>Budžeti</span></button>
+      <button type="button" data-view="reports" data-title="Pārskati"><span class="ni">📊</span><span>Pārskati</span></button>
+    </nav>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <h1 class="logo logo-top">Finance<span>Tracker</span></h1>
+      <h2 id="viewTitle" class="view-title">Panelis</h2>
       <div class="topbar-right">
         <div id="themeToggle" class="theme-toggle" role="group" aria-label="Motīvs">
-          <button type="button" data-theme="dark">🌙 Tumšs</button>
-          <button type="button" data-theme="light">☀️ Gaišs</button>
+          <button type="button" data-theme="dark" title="Tumšs">🌙</button>
+          <button type="button" data-theme="light" title="Gaišs">☀️</button>
         </div>
         <input type="month" id="month">
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main>
-    <section class="stats">
-      <div class="stat"><span>Bilance</span><strong id="balance">0.00 €</strong></div>
-      <div class="stat income"><span>Ienākumi</span><strong id="income">0.00 €</strong></div>
-      <div class="stat expense"><span>Izdevumi</span><strong id="expense">0.00 €</strong></div>
-    </section>
+    <main class="views">
 
-    <div class="layout">
-    <div class="col">
-    <section>
-      <div class="section-head">
-        <h2>Kategorijas</h2>
-        <span class="hint">Uzspied uz plakāta, lai pievienotu izdevumu</span>
-      </div>
-      <div id="posters" class="poster-grid"></div>
-    </section>
+      <!-- PANELIS -->
+      <section class="view" id="view-dashboard">
+        <div class="stats">
+          <div class="stat"><span>Bilance</span><strong id="balance">0.00 €</strong></div>
+          <div class="stat income"><span>Ienākumi</span><strong id="income">0.00 €</strong></div>
+          <div class="stat expense"><span>Izdevumi</span><strong id="expense">0.00 €</strong></div>
+        </div>
+        <div class="dash-grid">
+          <div class="poster-wrap">
+            <div class="section-head">
+              <h2>Kategorijas</h2>
+              <span class="hint">Uzspied uz plakāta, lai atvērtu detaļas</span>
+            </div>
+            <div id="posters" class="poster-grid"></div>
+          </div>
+          <div class="panel chart-panel">
+            <h2>Izdevumu sadalījums</h2>
+            <div class="chart-box"><canvas id="categoryChart"></canvas></div>
+            <p id="chartEmpty" class="muted" hidden>Šim mēnesim nav izdevumu.</p>
+          </div>
+        </div>
+      </section>
 
-    <section class="panel">
-      <h2>Izdevumu sadalījums</h2>
-      <div class="chart-box"><canvas id="categoryChart"></canvas></div>
-      <p id="chartEmpty" class="muted" hidden>Šim mēnesim nav izdevumu.</p>
-    </section>
+      <!-- DARĪJUMI -->
+      <section class="view" id="view-transactions" hidden>
+        <div class="split">
+          <section class="panel" id="formPanel">
+            <h2 id="formTitle">Jauns darījums</h2>
+            <form id="txForm">
+              <select id="type">
+                <option value="expense">Izdevums</option>
+                <option value="income">Ienākums</option>
+              </select>
+              <input id="title" placeholder="Nosaukums" required>
+              <input id="amount" type="number" step="0.01" min="0.01" placeholder="Summa" required>
+              <select id="category"></select>
+              <input id="date" type="date" required>
+              <input id="description" placeholder="Apraksts (pēc izvēles)">
+              <button type="submit" class="primary" id="submitBtn">Pievienot</button>
+              <button type="button" class="ghost" id="cancelEdit" hidden>Atcelt</button>
+            </form>
+            <p id="error" class="error"></p>
+          </section>
 
-    <section class="panel">
-      <h2>Mēneša budžeti</h2>
-      <form id="budgetForm">
-        <select id="bCategory"></select>
-        <input id="bAmount" type="number" step="0.01" min="0.01" placeholder="Budžets (€)" required>
-        <button type="submit" class="primary">Saglabāt</button>
-      </form>
-      <p id="bError" class="error"></p>
-      <div id="budgetList"></div>
-    </section>
+          <section class="panel list-panel">
+            <h2>Darījumi</h2>
+            <div class="filters">
+              <input id="fSearch" placeholder="Meklēt nosaukumā...">
+              <select id="fType">
+                <option value="">Visi veidi</option>
+                <option value="expense">Izdevumi</option>
+                <option value="income">Ienākumi</option>
+              </select>
+              <select id="fCategory"><option value="">Visas kategorijas</option></select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Datums</th><th>Nosaukums</th><th>Kategorija</th><th>Summa</th><th></th></tr>
+                </thead>
+                <tbody id="txBody"></tbody>
+              </table>
+            </div>
+            <p id="empty" class="muted" hidden>Nav darījumu.</p>
+          </section>
+        </div>
+      </section>
 
-    <section class="panel">
-      <div class="section-head">
-        <h2>Mēneša pārskats</h2>
-        <a id="csvLink" class="ghost-link" href="#">⬇ Lejupielādēt PDF</a>
-      </div>
-      <div id="report"></div>
-    </section>
+      <!-- KATEGORIJAS -->
+      <section class="view" id="view-categories" hidden>
+        <div class="split">
+          <section class="panel">
+            <h2>Jauna kategorija</h2>
+            <form id="catForm">
+              <input id="cName" placeholder="Nosaukums" required>
+              <select id="cType">
+                <option value="expense">Izdevumi</option>
+                <option value="income">Ienākumi</option>
+              </select>
+              <button type="submit" class="primary">Pievienot</button>
+            </form>
+            <p id="cError" class="error"></p>
+          </section>
+          <section class="panel list-panel">
+            <h2>Visas kategorijas</h2>
+            <div id="catList" class="scroll"></div>
+          </section>
+        </div>
+      </section>
 
-    <section class="panel">
-      <h2>Kategoriju pārvaldība</h2>
-      <form id="catForm">
-        <input id="cName" placeholder="Jauna kategorija" required>
-        <select id="cType">
-          <option value="expense">Izdevumi</option>
-          <option value="income">Ienākumi</option>
-        </select>
-        <button type="submit" class="primary">Pievienot</button>
-      </form>
-      <p id="cError" class="error"></p>
-      <div id="catList"></div>
-    </section>
+      <!-- BUDŽETI -->
+      <section class="view" id="view-budgets" hidden>
+        <div class="split">
+          <section class="panel">
+            <h2>Jauns budžets</h2>
+            <form id="budgetForm">
+              <select id="bCategory"></select>
+              <input id="bAmount" type="number" step="0.01" min="0.01" placeholder="Budžets (€)" required>
+              <button type="submit" class="primary">Saglabāt</button>
+            </form>
+            <p id="bError" class="error"></p>
+          </section>
+          <section class="panel list-panel">
+            <h2>Šī mēneša budžeti</h2>
+            <div id="budgetList" class="scroll"></div>
+          </section>
+        </div>
+      </section>
 
-    </div>
-    <div class="col">
-    <section class="panel" id="formPanel">
-      <h2 id="formTitle">Jauns darījums</h2>
-      <form id="txForm">
-        <select id="type">
-          <option value="expense">Izdevums</option>
-          <option value="income">Ienākums</option>
-        </select>
-        <input id="title" placeholder="Nosaukums" required>
-        <input id="amount" type="number" step="0.01" min="0.01" placeholder="Summa" required>
-        <select id="category"></select>
-        <input id="date" type="date" required>
-        <input id="description" placeholder="Apraksts (pēc izvēles)">
-        <button type="submit" class="primary" id="submitBtn">Pievienot</button>
-        <button type="button" class="ghost" id="cancelEdit" hidden>Atcelt</button>
-      </form>
-      <p id="error" class="error"></p>
-    </section>
+      <!-- PĀRSKATI -->
+      <section class="view" id="view-reports" hidden>
+        <section class="panel list-panel">
+          <div class="section-head">
+            <h2>Mēneša pārskats</h2>
+            <a id="csvLink" class="ghost-link" href="#">⬇ Lejupielādēt PDF</a>
+          </div>
+          <div id="report" class="scroll"></div>
+        </section>
+      </section>
 
-    <section class="panel">
-      <h2>Darījumi</h2>
-      <div class="filters">
-        <input id="fSearch" placeholder="Meklēt nosaukumā...">
-        <select id="fType">
-          <option value="">Visi veidi</option>
-          <option value="expense">Izdevumi</option>
-          <option value="income">Ienākumi</option>
-        </select>
-        <select id="fCategory"><option value="">Visas kategorijas</option></select>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Datums</th><th>Nosaukums</th><th>Kategorija</th><th>Summa</th><th></th></tr>
-          </thead>
-          <tbody id="txBody"></tbody>
-        </table>
-      </div>
-      <p id="empty" class="muted" hidden>Nav darījumu.</p>
-    </section>
-    </div>
-    </div>
-  </main>
+    </main>
+  </div>
+</div>
 
-  <script src="app.js"></script>
+<!-- Kategorijas logs -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="modalClose" aria-label="Aizvērt">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
 </body>
 </html>
