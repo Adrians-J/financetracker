@@ -70,6 +70,20 @@
       <div id="report"></div>
     </section>
 
+    <section class="panel">
+      <h2>Kategoriju pārvaldība</h2>
+      <form id="catForm">
+        <input id="cName" placeholder="Jauna kategorija" required>
+        <select id="cType">
+          <option value="expense">Izdevumi</option>
+          <option value="income">Ienākumi</option>
+        </select>
+        <button type="submit" class="primary">Pievienot</button>
+      </form>
+      <p id="cError" class="error"></p>
+      <div id="catList"></div>
+    </section>
+
     </div>
     <div class="col">
     <section class="panel" id="formPanel">

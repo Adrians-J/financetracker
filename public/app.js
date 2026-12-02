@@ -45,6 +45,7 @@ async function loadCategories() {
   $('bCategory').innerHTML = '<option value="">Visi izdevumi kopā</option>' +
     categories.filter(c => c.type === 'expense')
       .map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  renderCatList();
 }
 
 function renderCategoryOptions() {
@@ -326,6 +327,67 @@ $('budgetList').addEventListener('click', async e => {
     refresh();
   } catch (err) {
     $('bError').textContent = err.message;
+  }
+});
+
+// Kategoriju pārvaldība
+function renderCatList() {
+  $('catList').innerHTML = categories.map(c => `
+    <div class="cat-row">
+      <span class="cat-name">
+        ${c.type === 'expense' ? iconFor(c.name) : '💰'} ${esc(c.name)}
+        <span class="tag">${c.type === 'income' ? 'ienākumi' : 'izdevumi'}</span>
+      </span>
+      <span class="cat-actions">
+        <button class="edit" data-id="${c.id}">Pārdēvēt</button>
+        <button class="del" data-id="${c.id}">Dzēst</button>
+      </span>
+    </div>`).join('');
+}
+
+$('catForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('cError').textContent = '';
+  try {
+    await api('/api/categories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: $('cName').value, type: $('cType').value })
+    });
+    $('cName').value = '';
+    await loadCategories();
+    refresh();
+  } catch (err) {
+    $('cError').textContent = err.message;
+  }
+});
+
+$('catList').addEventListener('click', async e => {
+  const editBtn = e.target.closest('.edit');
+  const delBtn = e.target.closest('.del');
+  $('cError').textContent = '';
+
+  try {
+    if (editBtn) {
+      const c = categories.find(x => x.id == editBtn.dataset.id);
+      const name = prompt('Jaunais nosaukums:', c.name);
+      if (name === null) return;
+      await api(`/api/categories/${c.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
+      await loadCategories();
+      refresh();
+    } else if (delBtn) {
+      const c = categories.find(x => x.id == delBtn.dataset.id);
+      if (!confirm(`Dzēst kategoriju "${c.name}"?`)) return;
+      await api(`/api/categories/${c.id}`, { method: 'DELETE' });
+      await loadCategories();
+      refresh();
+    }
+  } catch (err) {
+    $('cError').textContent = err.message;
   }
 });
 
