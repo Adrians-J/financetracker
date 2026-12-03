@@ -232,6 +232,14 @@ button.edit:hover { background: var(--accent); color: #fff; }
 }
 
 /* Telefons un šaurs ekrāns */
+#goalForm { display: grid; grid-template-columns: 1fr; gap: .7rem; }
+.goal-card { padding: .9rem 0; border-bottom: 1px solid var(--border); display: grid; gap: .4rem; }
+.goal-card:last-child { border-bottom: 0; }
+.goal-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: .4rem; align-items: center; }
+.goal-actions input { min-width: 0; padding: .4rem .6rem; }
+.goal-actions button { padding: .4rem .8rem; font-size: .85rem; }
+@media (max-width: 600px) { .goal-actions { grid-template-columns: 1fr 1fr; } .goal-actions input { grid-column: 1 / -1; } }
+
 @media (max-width: 900px) {
   html, body { height: auto; }
   body { overflow: auto; }

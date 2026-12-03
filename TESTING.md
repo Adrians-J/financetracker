@@ -24,6 +24,10 @@
 | 20 | PDF lejupielāde: fails atveras, garumzīmes un summas ir pareizas | PDF fails satur pārskatu ar latviešu burtiem un summām | ✅ Saite pieprasīja PDF ar `attachment` galveni; automatizētais pārlūks neuzrādīja lejupielādes notikumu. Atvērtajā PDF redzams kopsavilkums, top kategorija un darījumi; summas sakrīt ar lapu, ā/č/ē/ģ/ī/ķ/ļ/ņ/š/ū/ž un € redzami pareizi, ienākumi zaļi ar +, izdevumi sarkani ar −. Tukšā mēnesī redzams “Šim mēnesim nav darījumu.” |
 | 21 | Rezerves kopija (`npm run backup`) | Mapē `backups` parādās fails | ✅ Izveidots `backups/finance_2026-12-02.db` (28 672 baiti). |
 | 22 | Lapas izskats telefonā (F12 → ierīces režīms) | Izkārtojums pielāgojas vienai kolonnai | ❌ Izkārtojums pārslēdzās uz vienu kolonnu, bet saglabājās horizontāla pārplūde (`scrollWidth` 571 px, `clientWidth` 469 px). |
+| 23 | Izveidot mērķi | Mērķis parādās sarakstā ar norādīto mērķa summu un 0.00 € uzkrājumu | Nav veikts |
+| 24 | Pievienot naudu mērķim | Uzkrātā summa un progresa josla atjaunojas | Nav veikts |
+| 25 | Izņemt vairāk nekā uzkrāts (kļūda) | Tiek parādīta kļūda; uzkrātā summa nemainās | Nav veikts |
+| 26 | Mērķa sasniegšana | Sasniedzot mērķa summu, redzams 100% progress un paziņojums “Mērķis sasniegts!” | Nav veikts |
 
 ## Atrastās kļūdas
 | Nr. | Apraksts | Statuss |

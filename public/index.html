@@ -24,6 +24,7 @@
       <button type="button" data-view="transactions" data-title="Darījumi"><span class="ni">💸</span><span>Darījumi</span></button>
       <button type="button" data-view="categories" data-title="Kategorijas"><span class="ni">🏷️</span><span>Kategorijas</span></button>
       <button type="button" data-view="budgets" data-title="Budžeti"><span class="ni">🎯</span><span>Budžeti</span></button>
+      <button type="button" data-view="goals" data-title="Mērķi"><span class="ni">🐷</span><span>Mērķi</span></button>
       <button type="button" data-view="reports" data-title="Pārskati"><span class="ni">📊</span><span>Pārskati</span></button>
     </nav>
   </aside>
@@ -148,6 +149,25 @@
           <section class="panel list-panel">
             <h2>Šī mēneša budžeti</h2>
             <div id="budgetList" class="scroll"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- MĒRĶI -->
+      <section class="view" id="view-goals" hidden>
+        <div class="split">
+          <section class="panel">
+            <h2>Jauns mērķis</h2>
+            <form id="goalForm">
+              <input id="gName" placeholder="Piemēram, Laptops" required>
+              <input id="gTarget" type="number" step="0.01" min="0.01" placeholder="Mērķa summa (€)" required>
+              <button type="submit" class="primary">Izveidot</button>
+            </form>
+            <p id="gError" class="error"></p>
+          </section>
+          <section class="panel list-panel">
+            <h2>Mani mērķi</h2>
+            <div id="goalList" class="scroll"></div>
           </section>
         </div>
       </section>

@@ -18,6 +18,7 @@ Lietotne atveras adresē http://localhost:3000. Datubāze `finance.db` tiek izve
 - Meklēšana un filtri (veids, kategorija, nosaukums)
 - Kategoriju pārvaldība (nevar dzēst kategoriju, kas tiek izmantota)
 - Mēneša budžeti ar progresa joslu un pārsnieguma norādi
+- Uzkrājumu mērķu izveide, papildināšana un pārvaldība
 - Sākuma panelis ar bilanci, grafiku un kategoriju plakātiem
 - Mēneša pārskats ar salīdzinājumu ar iepriekšējo mēnesi un PDF lejupielāde
 - Tumšais un gaišais motīvs
@@ -28,6 +29,7 @@ Lietotne atveras adresē http://localhost:3000. Datubāze `finance.db` tiek izve
 | categories | id, name, type (income/expense) |
 | transactions | id, category_id, title, amount_cents, type, transaction_date, description |
 | budgets | id, category_id (NULL = kopējais), month, year, amount_cents |
+| goals | id, name, target_cents, saved_cents |
 
 Summas tiek glabātas **centos kā veseli skaitļi**, lai izvairītos no noapaļošanas kļūdām.
 Tabulu savstarpējās saites: `transactions.category_id` un `budgets.category_id` atsaucas uz `categories.id`.
@@ -46,6 +48,10 @@ Tabulu savstarpējās saites: `transactions.category_id` un `budgets.category_id
 | GET | /api/budgets?month=&year= | Budžeti ar faktiskajiem izdevumiem |
 | POST | /api/budgets | Izveidot vai atjaunot budžetu |
 | DELETE | /api/budgets/:id | Dzēst budžetu |
+| GET | /api/goals | Uzkrājumu mērķu saraksts |
+| POST | /api/goals | Izveidot uzkrājumu mērķi |
+| POST | /api/goals/:id/deposit | Pievienot vai izņemt naudu no mērķa |
+| DELETE | /api/goals/:id | Dzēst uzkrājumu mērķi |
 | GET | /api/reports/monthly?month=YYYY-MM | Mēneša kopsavilkums |
 | GET | /api/reports/pdf?month=YYYY-MM | PDF pārskata lejupielāde |
 

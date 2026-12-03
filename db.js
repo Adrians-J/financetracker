@@ -30,6 +30,15 @@ CREATE TABLE IF NOT EXISTS budgets (
 );
 `);
 
+db.exec(`
+CREATE TABLE IF NOT EXISTS goals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  target_cents INTEGER NOT NULL CHECK (target_cents > 0),
+  saved_cents INTEGER NOT NULL DEFAULT 0 CHECK (saved_cents >= 0)
+);
+`);
+
 // Sākuma kategorijas
 const count = db.prepare('SELECT COUNT(*) c FROM categories').get().c;
 if (count === 0) {

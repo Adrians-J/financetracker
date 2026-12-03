@@ -525,6 +525,80 @@ $('modalClose').addEventListener('click', closeModal);
 $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
+// Uzkrājumu mērķi
+let goals = [];
+
+async function loadGoals() {
+  try {
+    goals = await api('/api/goals');
+    renderGoals();
+  } catch (e) {
+    $('gError').textContent = e.message;
+  }
+}
+
+function renderGoals() {
+  $('goalList').innerHTML = goals.length ? goals.map(g => {
+    const pct = Math.min(100, Math.round(g.saved_cents / g.target_cents * 100));
+    const done = g.saved_cents >= g.target_cents;
+    return `<div class="goal-card">
+      <div class="budget-top">
+        <strong>${esc(g.name)} ${done ? '🎉' : ''}</strong>
+        <span>${eur(g.saved_cents)} / ${eur(g.target_cents)}</span>
+      </div>
+      <span class="bar"><i style="width:${pct}%"></i></span>
+      <small class="muted">${done ? 'Mērķis sasniegts!' : pct + '% · vēl vajag ' + eur(g.target_cents - g.saved_cents)}</small>
+      <div class="goal-actions" data-id="${g.id}">
+        <input type="number" step="0.01" min="0.01" placeholder="Summa (€)" class="goal-amount">
+        <button type="button" class="primary" data-act="add">+ Pievienot</button>
+        <button type="button" class="ghost" data-act="take">Izņemt</button>
+        <button type="button" class="del" data-act="del">Dzēst</button>
+      </div>
+    </div>`;
+  }).join('') : '<p class="muted">Vēl nav mērķu. Izveido pirmo!</p>';
+}
+
+$('goalForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('gError').textContent = '';
+  try {
+    await api('/api/goals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: $('gName').value, target: $('gTarget').value })
+    });
+    e.target.reset();
+    await loadGoals();
+  } catch (err) {
+    $('gError').textContent = err.message;
+  }
+});
+
+$('goalList').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const box = btn.closest('.goal-actions');
+  const id = box.dataset.id;
+  $('gError').textContent = '';
+  try {
+    if (btn.dataset.act === 'del') {
+      if (!confirm('Dzēst šo mērķi?')) return;
+      await api(`/api/goals/${id}`, { method: 'DELETE' });
+    } else {
+      const val = Number(box.querySelector('.goal-amount').value);
+      if (!(val > 0)) throw new Error('Ievadi summu, lielāku par 0');
+      await api(`/api/goals/${id}/deposit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: btn.dataset.act === 'take' ? -val : val })
+      });
+    }
+    await loadGoals();
+  } catch (err) {
+    $('gError').textContent = err.message;
+  }
+});
+
 function setTheme(theme, redraw = true) {
  document.documentElement.dataset.theme = theme;
  try { localStorage.setItem('theme', theme); } catch (e) {}
@@ -548,5 +622,6 @@ $('themeToggle').addEventListener('click', e => {
   $('month').value = today.slice(0, 7);
   $('date').value = today;
   await loadCategories();
+  loadGoals();
   refresh();
 })();
