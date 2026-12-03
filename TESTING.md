@@ -28,6 +28,10 @@
 | 24 | Pievienot naudu mērķim | Uzkrātā summa un progresa josla atjaunojas | Nav veikts |
 | 25 | Izņemt vairāk nekā uzkrāts (kļūda) | Tiek parādīta kļūda; uzkrātā summa nemainās | Nav veikts |
 | 26 | Mērķa sasniegšana | Sasniedzot mērķa summu, redzams 100% progress un paziņojums “Mērķis sasniegts!” | Nav veikts |
+| 27 | Jauna kategorija ar izvēlētu ikonu un krāsu | Jaunā kategorija sarakstā un plakātā izmanto izvēlēto ikonu un krāsu | ✅ Pārlūkā priekšskatījums uzreiz mainījās; izvēlētā ikona un krāsa saglabājās kategorijas sarakstā un plakātā. |
+| 28 | Kategorijas labošana | Saglabājot izmaiņas, kategorijas plakāts un grafika segments attēlo jauno krāsu | ✅ Pārlūkā krāsa atjaunojās kategorijas sarakstā un izdevumu grafikā. |
+| 29 | Nederīga krāsa (kļūda) caur Postman | API atgriež HTTP 400 ar kļūdas ziņojumu; kategorija netiek saglabāta | ✅ Izolētā HTTP pārbaudē API atgrieza HTTP 400; nederīgā kategorija netika saglabāta. Postman manuāli netika izmantots. |
+| 30 | Mēneša pārslēgšana ar bultiņām un režģi | Bultiņas maina mēnesi; režģis ļauj izvēlēties mēnesi un gadu, “Šis mēnesis” atgriež tagadni | ✅ Pārlūkā pārbaudītas bultiņas, gada/mēneša izvēle, “Šis mēnesis”, klikšķis ārpus režģa un Esc; šaurā skatā navigācija atradās zem logo. |
 
 ## Atrastās kļūdas
 | Nr. | Apraksts | Statuss |

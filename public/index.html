@@ -38,7 +38,13 @@
           <button type="button" data-theme="dark" title="Tumšs">🌙</button>
           <button type="button" data-theme="light" title="Gaišs">☀️</button>
         </div>
-        <input type="month" id="month">
+        <div class="month-nav">
+          <button type="button" id="monthPrev" aria-label="Iepriekšējais mēnesis">‹</button>
+          <button type="button" id="monthLabel" class="month-label">—</button>
+          <button type="button" id="monthNext" aria-label="Nākamais mēnesis">›</button>
+          <input type="hidden" id="month">
+          <div id="monthPop" class="month-pop" hidden></div>
+        </div>
       </div>
     </header>
 
@@ -116,14 +122,25 @@
       <section class="view" id="view-categories" hidden>
         <div class="split">
           <section class="panel">
-            <h2>Jauna kategorija</h2>
+            <h2 id="catFormTitle">Jauna kategorija</h2>
             <form id="catForm">
               <input id="cName" placeholder="Nosaukums" required>
               <select id="cType">
                 <option value="expense">Izdevumi</option>
                 <option value="income">Ienākumi</option>
               </select>
-              <button type="submit" class="primary">Pievienot</button>
+              <div class="picker">
+                <span class="picker-label">Ikona</span>
+                <div id="iconPicker" class="icon-grid"></div>
+                <input id="cIconCustom" class="icon-custom" maxlength="8" placeholder="vai ieraksti savu emoji">
+              </div>
+              <div class="picker">
+                <span class="picker-label">Krāsa</span>
+                <div id="colorPicker" class="color-grid"></div>
+              </div>
+              <div id="catPreview"></div>
+              <button type="submit" class="primary" id="cSubmit">Pievienot</button>
+              <button type="button" class="ghost" id="cCancel" hidden>Atcelt</button>
             </form>
             <p id="cError" class="error"></p>
           </section>

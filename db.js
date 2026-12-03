@@ -39,6 +39,11 @@ CREATE TABLE IF NOT EXISTS goals (
 );
 `);
 
+// Kategoriju ikonas un krāsas (vecās datubāzes tiek papildinātas automātiski)
+const catCols = db.prepare('PRAGMA table_info(categories)').all().map(c => c.name);
+if (!catCols.includes('icon'))  db.exec("ALTER TABLE categories ADD COLUMN icon TEXT NOT NULL DEFAULT '🏷️'");
+if (!catCols.includes('color')) db.exec("ALTER TABLE categories ADD COLUMN color TEXT NOT NULL DEFAULT '#6a11cb'");
+
 // Sākuma kategorijas
 const count = db.prepare('SELECT COUNT(*) c FROM categories').get().c;
 if (count === 0) {
@@ -46,5 +51,15 @@ if (count === 0) {
   ['Alga', 'Stipendija', 'Cits ienākums'].forEach(n => ins.run(n, 'income'));
   ['Pārtika', 'Transports', 'Izklaide', 'Rēķini', 'Veselība'].forEach(n => ins.run(n, 'expense'));
 }
+
+// Noklusējuma kategorijām uzliek ikonas un krāsas (tikai tām, kas vēl nav mainītas)
+const STYLE = {
+  'Alga': ['💼', '#11998e'], 'Stipendija': ['🎓', '#8e54e4'], 'Cits ienākums': ['💰', '#f7971e'],
+  'Pārtika': ['🛒', '#4776e6'], 'Transports': ['🚌', '#f7971e'], 'Izklaide': ['🎮', '#00c6ff'],
+  'Rēķini': ['🧾', '#f953c6'], 'Veselība': ['💊', '#ff7e5f']
+};
+const setStyle = db.prepare(
+  "UPDATE categories SET icon = ?, color = ? WHERE name = ? AND icon = '🏷️' AND color = '#6a11cb'");
+for (const [name, [icon, color]] of Object.entries(STYLE)) setStyle.run(icon, color, name);
 
 module.exports = db;

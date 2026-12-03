@@ -1,6 +1,17 @@
 const router = require('express').Router();
 const db = require('../db');
 
+const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+function readStyle(body) {
+  const icon = String(body.icon ?? '').trim();
+  const color = String(body.color ?? '').trim();
+  const errors = [];
+  if (Array.from(icon).length > 6) errors.push('Ikona ir pārāk gara');
+  if (color && !COLOR_RE.test(color)) errors.push('Nederīga krāsa');
+  return { icon: icon || '🏷️', color: color || '#6a11cb', errors };
+}
+
 router.get('/', (req, res) => {
   const { type } = req.query;
   const rows = type
@@ -11,10 +22,13 @@ router.get('/', (req, res) => {
 
 router.post('/', (req, res) => {
   const { name, type } = req.body;
-  if (!name || !name.trim()) return res.status(400).json({ error: 'Nosaukums ir obligāts' });
+  if (!name || !String(name).trim()) return res.status(400).json({ error: 'Nosaukums ir obligāts' });
   if (!['income', 'expense'].includes(type)) return res.status(400).json({ error: 'Nederīgs veids' });
+  const s = readStyle(req.body);
+  if (s.errors.length) return res.status(400).json({ error: s.errors.join(', ') });
   try {
-    const info = db.prepare('INSERT INTO categories (name, type) VALUES (?, ?)').run(name.trim(), type);
+    const info = db.prepare('INSERT INTO categories (name, type, icon, color) VALUES (?, ?, ?, ?)')
+      .run(String(name).trim(), type, s.icon, s.color);
     res.status(201).json({ id: info.lastInsertRowid });
   } catch (e) {
     res.status(409).json({ error: 'Šāda kategorija jau eksistē' });
@@ -22,11 +36,15 @@ router.post('/', (req, res) => {
 });
 
 router.put('/:id', (req, res) => {
-  const { name } = req.body;
-  if (!name || !name.trim()) return res.status(400).json({ error: 'Nosaukums ir obligāts' });
+  const cat = db.prepare('SELECT * FROM categories WHERE id = ?').get(req.params.id);
+  if (!cat) return res.status(404).json({ error: 'Nav atrasta' });
+  const name = String(req.body.name ?? cat.name).trim();
+  if (!name) return res.status(400).json({ error: 'Nosaukums ir obligāts' });
+  const s = readStyle({ icon: req.body.icon ?? cat.icon, color: req.body.color ?? cat.color });
+  if (s.errors.length) return res.status(400).json({ error: s.errors.join(', ') });
   try {
-    const info = db.prepare('UPDATE categories SET name = ? WHERE id = ?').run(name.trim(), req.params.id);
-    if (!info.changes) return res.status(404).json({ error: 'Nav atrasta' });
+    db.prepare('UPDATE categories SET name = ?, icon = ?, color = ? WHERE id = ?')
+      .run(name, s.icon, s.color, cat.id);
     res.json({ ok: true });
   } catch (e) {
     res.status(409).json({ error: 'Šāda kategorija jau eksistē' });

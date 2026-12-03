@@ -8,21 +8,22 @@ const eur = cents => (cents / 100).toFixed(2) + ' €';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Plakātu krāsas un ikonas
-const GRADS = [
-  ['#ff7e5f', '#feb47b'], ['#6a11cb', '#2575fc'], ['#11998e', '#38ef7d'],
-  ['#ee0979', '#ff6a00'], ['#4776e6', '#8e54e4'], ['#f7971e', '#ffd200'],
-  ['#00c6ff', '#0072ff'], ['#f953c6', '#b91d73']
-];
-const ICONS = {
-  'Pārtika': '🛒', 'Transports': '🚌', 'Izklaide': '🎮',
-  'Rēķini': '🧾', 'Veselība': '💊'
+// Plakātu krāsas un ikonas (tiek ņemtas no kategorijas datubāzē)
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = c => Math.round(c + (255 - c) * amt);
+  return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)]
+    .map(x => x.toString(16).padStart(2, '0')).join('');
+}
+const gradFor = id => {
+  const c = categories.find(x => x.id == id);
+  const col = c?.color || '#6a11cb';
+  return [col, shade(col, .35)];
 };
-const gradFor = id => GRADS[id % GRADS.length];
-const iconFor = name => ICONS[name] || '🏷️';
+const iconFor = name => categories.find(c => c.name === name)?.icon || '🏷️';
 const colorFor = name => {
   const c = categories.find(c => c.name === name && c.type === 'expense');
-  return c ? gradFor(c.id)[0] : '#888';
+  return c ? c.color : '#888';
 };
 
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -150,6 +151,7 @@ function renderBudgets() {
 
 async function refresh() {
   const month = $('month').value;
+  updateMonthLabel();
   try {
     await loadBudgets(month);
     await Promise.all([loadDashboard(month), loadTransactions(month)]);
@@ -316,67 +318,6 @@ $('budgetList').addEventListener('click', async e => {
     refresh();
   } catch (err) {
     $('bError').textContent = err.message;
-  }
-});
-
-// Kategoriju pārvaldība
-function renderCatList() {
-  $('catList').innerHTML = categories.map(c => `
-    <div class="cat-row">
-      <span class="cat-name">
-        ${c.type === 'expense' ? iconFor(c.name) : '💰'} ${esc(c.name)}
-        <span class="tag">${c.type === 'income' ? 'ienākumi' : 'izdevumi'}</span>
-      </span>
-      <span class="cat-actions">
-        <button class="edit" data-id="${c.id}">Pārdēvēt</button>
-        <button class="del" data-id="${c.id}">Dzēst</button>
-      </span>
-    </div>`).join('');
-}
-
-$('catForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  $('cError').textContent = '';
-  try {
-    await api('/api/categories', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: $('cName').value, type: $('cType').value })
-    });
-    $('cName').value = '';
-    await loadCategories();
-    refresh();
-  } catch (err) {
-    $('cError').textContent = err.message;
-  }
-});
-
-$('catList').addEventListener('click', async e => {
-  const editBtn = e.target.closest('.edit');
-  const delBtn = e.target.closest('.del');
-  $('cError').textContent = '';
-
-  try {
-    if (editBtn) {
-      const c = categories.find(x => x.id == editBtn.dataset.id);
-      const name = prompt('Jaunais nosaukums:', c.name);
-      if (name === null) return;
-      await api(`/api/categories/${c.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name })
-      });
-      await loadCategories();
-      refresh();
-    } else if (delBtn) {
-      const c = categories.find(x => x.id == delBtn.dataset.id);
-      if (!confirm(`Dzēst kategoriju "${c.name}"?`)) return;
-      await api(`/api/categories/${c.id}`, { method: 'DELETE' });
-      await loadCategories();
-      refresh();
-    }
-  } catch (err) {
-    $('cError').textContent = err.message;
   }
 });
 
@@ -598,6 +539,202 @@ $('goalList').addEventListener('click', async e => {
     $('gError').textContent = err.message;
   }
 });
+
+// Kategoriju pārvaldība ar ikonu un krāsu izvēli
+const ICON_CHOICES = ['🏷️','🛒','🍔','☕','🚌','🚗','⛽','🏠','🧾','💡','📱','🎮','🎬','🎵',
+  '✈️','🏖️','👕','💊','🏋️','📚','🎓','🐶','🎁','💼','💰','🧰','💇','🍺'];
+const COLOR_CHOICES = ['#ff7e5f','#f7971e','#ffd200','#38ef7d','#11998e','#00c6ff',
+  '#4776e6','#8e54e4','#f953c6','#ee0979','#8b92a3','#2d3a4f'];
+let catIcon = '🏷️';
+let catColor = '#6a11cb';
+let editingCatId = null;
+
+function renderCatPreview() {
+  const name = $('cName').value.trim() || 'Nosaukums';
+  $('catPreview').innerHTML = `
+    <div class="mini-poster" style="--a:${catColor};--b:${shade(catColor, .35)}">
+      <span>${esc(catIcon)}</span><strong>${esc(name)}</strong>
+    </div>`;
+}
+
+function renderPickers() {
+  $('iconPicker').innerHTML = ICON_CHOICES.map(i =>
+    `<button type="button" class="icon-opt ${i === catIcon ? 'active' : ''}" data-icon="${i}">${i}</button>`).join('');
+  $('colorPicker').innerHTML = COLOR_CHOICES.map(c =>
+    `<button type="button" class="color-opt ${c.toLowerCase() === catColor.toLowerCase() ? 'active' : ''}"
+       data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join('') +
+    `<label class="color-custom" title="Cita krāsa">+<input type="color" id="cColor" value="${catColor}"></label>`;
+  renderCatPreview();
+}
+
+function resetCatForm() {
+  editingCatId = null;
+  $('catForm').reset();
+  $('cType').disabled = false;
+  catIcon = '🏷️';
+  catColor = '#6a11cb';
+  $('catFormTitle').textContent = 'Jauna kategorija';
+  $('cSubmit').textContent = 'Pievienot';
+  $('cCancel').hidden = true;
+  renderPickers();
+}
+
+function renderCatList() {
+  $('catList').innerHTML = categories.map(c => `
+    <div class="cat-row">
+      <span class="cat-name">
+        <span class="cat-dot" style="background:${esc(c.color)}">${esc(c.icon)}</span>
+        ${esc(c.name)}
+        <span class="tag">${c.type === 'income' ? 'ienākumi' : 'izdevumi'}</span>
+      </span>
+      <span class="cat-actions">
+        <button class="edit" data-id="${c.id}">Labot</button>
+        <button class="del" data-id="${c.id}">Dzēst</button>
+      </span>
+    </div>`).join('');
+}
+
+$('cName').addEventListener('input', renderCatPreview);
+
+$('cIconCustom').addEventListener('input', e => {
+  const ch = Array.from(e.target.value.trim())[0];
+  if (ch) { catIcon = ch; renderPickers(); }
+});
+
+$('iconPicker').addEventListener('click', e => {
+  const b = e.target.closest('.icon-opt');
+  if (b) { catIcon = b.dataset.icon; renderPickers(); }
+});
+
+$('colorPicker').addEventListener('click', e => {
+  const b = e.target.closest('.color-opt');
+  if (b) { catColor = b.dataset.color; renderPickers(); }
+});
+
+$('colorPicker').addEventListener('input', e => {
+  if (e.target.id !== 'cColor') return;
+  catColor = e.target.value;
+  document.querySelectorAll('.color-opt').forEach(b => b.classList.remove('active'));
+  renderCatPreview();
+});
+
+$('cCancel').addEventListener('click', resetCatForm);
+
+$('catForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('cError').textContent = '';
+  try {
+    await api(editingCatId ? `/api/categories/${editingCatId}` : '/api/categories', {
+      method: editingCatId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: $('cName').value, type: $('cType').value, icon: catIcon, color: catColor })
+    });
+    resetCatForm();
+    await loadCategories();
+    refresh();
+  } catch (err) {
+    $('cError').textContent = err.message;
+  }
+});
+
+$('catList').addEventListener('click', async e => {
+  const editBtn = e.target.closest('.edit');
+  const delBtn = e.target.closest('.del');
+  $('cError').textContent = '';
+  try {
+    if (editBtn) {
+      const c = categories.find(x => x.id == editBtn.dataset.id);
+      editingCatId = c.id;
+      $('cName').value = c.name;
+      $('cType').value = c.type;
+      $('cType').disabled = true;
+      catIcon = c.icon || '🏷️';
+      catColor = c.color || '#6a11cb';
+      $('catFormTitle').textContent = 'Labot kategoriju';
+      $('cSubmit').textContent = 'Saglabāt';
+      $('cCancel').hidden = false;
+      renderPickers();
+      $('catForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (delBtn) {
+      const c = categories.find(x => x.id == delBtn.dataset.id);
+      if (!confirm(`Dzēst kategoriju "${c.name}"?`)) return;
+      await api(`/api/categories/${c.id}`, { method: 'DELETE' });
+      if (editingCatId == c.id) resetCatForm();
+      await loadCategories();
+      refresh();
+    }
+  } catch (err) {
+    $('cError').textContent = err.message;
+  }
+});
+
+renderPickers();
+
+// Mēneša izvēle
+const MONTHS = ['janvāris','februāris','marts','aprīlis','maijs','jūnijs','jūlijs',
+  'augusts','septembris','oktobris','novembris','decembris'];
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','Mai','Jūn','Jūl','Aug','Sep','Okt','Nov','Dec'];
+let popYear = new Date().getFullYear();
+
+function updateMonthLabel() {
+  const [y, m] = $('month').value.split('-').map(Number);
+  if (y) $('monthLabel').textContent = `${MONTHS[m - 1]} ${y}`;
+}
+
+function closeMonthPop() { $('monthPop').hidden = true; }
+
+function setMonth(y, m) {
+  while (m < 1) { m += 12; y--; }
+  while (m > 12) { m -= 12; y++; }
+  $('month').value = `${y}-${String(m).padStart(2, '0')}`;
+  closeMonthPop();
+  refresh();
+}
+
+function shiftMonth(d) {
+  const [y, m] = $('month').value.split('-').map(Number);
+  setMonth(y, m + d);
+}
+
+function renderMonthPop() {
+  const [cy, cm] = $('month').value.split('-').map(Number);
+  $('monthPop').innerHTML = `
+    <div class="pop-head">
+      <button type="button" data-year="-1">‹</button>
+      <strong>${popYear}</strong>
+      <button type="button" data-year="1">›</button>
+    </div>
+    <div class="pop-grid">
+      ${MONTHS_SHORT.map((n, i) =>
+        `<button type="button" data-m="${i + 1}" class="${popYear === cy && i + 1 === cm ? 'active' : ''}">${n}</button>`).join('')}
+    </div>
+    <button type="button" class="pop-today" data-today="1">Šis mēnesis</button>`;
+}
+
+$('monthPrev').addEventListener('click', () => shiftMonth(-1));
+$('monthNext').addEventListener('click', () => shiftMonth(1));
+
+$('monthLabel').addEventListener('click', () => {
+  if ($('monthPop').hidden) {
+    popYear = Number($('month').value.split('-')[0]);
+    renderMonthPop();
+    $('monthPop').hidden = false;
+  } else {
+    closeMonthPop();
+  }
+});
+
+$('monthPop').addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.year) { popYear += Number(b.dataset.year); renderMonthPop(); }
+  else if (b.dataset.m) setMonth(popYear, Number(b.dataset.m));
+  else if (b.dataset.today) { const d = new Date(); setMonth(d.getFullYear(), d.getMonth() + 1); }
+});
+
+document.addEventListener('click', e => { if (!e.target.closest('.month-nav')) closeMonthPop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMonthPop(); });
 
 function setTheme(theme, redraw = true) {
  document.documentElement.dataset.theme = theme;

@@ -273,3 +273,74 @@ button.edit:hover { background: var(--accent); color: #fff; }
   .stat strong { font-size: 1.4rem; }
   .filters { grid-template-columns: 1fr; }
 }
+
+/* Kategoriju izvēle: ikona un krāsa */
+#catForm { gap: .9rem; }
+.picker { display: grid; gap: .4rem; }
+.picker-label { font-size: .8rem; color: var(--muted); }
+.icon-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }
+.icon-opt {
+  aspect-ratio: 1; padding: 0; font-size: 1.15rem; cursor: pointer;
+  border: 1px solid var(--border); background: var(--input-bg); border-radius: 8px;
+}
+.icon-opt:hover { border-color: var(--accent); }
+.icon-opt.active { border-color: var(--accent); background: rgba(255, 122, 60, .18); }
+.icon-custom { padding: .45rem .7rem; }
+.color-grid { display: flex; flex-wrap: wrap; gap: .45rem; }
+.color-opt { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+.color-opt.active { border-color: var(--text); }
+.color-custom {
+  position: relative; width: 28px; height: 28px; border-radius: 50%; overflow: hidden;
+  border: 1px dashed var(--muted); color: var(--muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.color-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
+#catPreview { display: flex; justify-content: center; }
+.mini-poster {
+  width: 92px; aspect-ratio: 2 / 3; border-radius: 12px; padding: .5rem; color: #fff;
+  background: linear-gradient(160deg, var(--a), var(--b));
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem;
+}
+.mini-poster span { font-size: 2rem; }
+.mini-poster strong { font-size: .75rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-dot {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 8px; font-size: 1rem;
+}
+.split > :first-child { max-height: 100%; overflow: auto; }
+
+/* Mēneša izvēle */
+.month-nav {
+  position: relative; display: flex; align-items: center; gap: .15rem; padding: 3px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+}
+.month-nav > button {
+  border: 0; background: transparent; color: var(--text); cursor: pointer;
+  border-radius: 9px; padding: .4rem .7rem; font-size: 1rem;
+}
+.month-nav > button:hover { background: var(--bg); }
+.month-nav > .month-label { min-width: 160px; font-size: .9rem; font-weight: 600; text-transform: capitalize; }
+.month-pop {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; width: 260px; padding: .8rem;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+}
+.pop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; }
+.pop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.month-pop button {
+  border: 1px solid var(--border); background: var(--input-bg); color: var(--text);
+  border-radius: 8px; padding: .5rem; cursor: pointer; font-family: inherit;
+}
+.month-pop button:hover { border-color: var(--accent); }
+.pop-grid button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pop-today { width: 100%; margin-top: .6rem; }
+
+/* Datuma lauki */
+input[type="date"] { accent-color: var(--accent); }
+input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .7; }
+input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+
+@media (max-width: 900px) {
+  .topbar, .topbar-right { flex-wrap: wrap; }
+  .month-nav > .month-label { min-width: 120px; }
+}

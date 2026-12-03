@@ -17,8 +17,10 @@ Lietotne atveras adresē http://localhost:3000. Datubāze `finance.db` tiek izve
 - Darījumu pievienošana, labošana, dzēšana
 - Meklēšana un filtri (veids, kategorija, nosaukums)
 - Kategoriju pārvaldība (nevar dzēst kategoriju, kas tiek izmantota)
+- Kategoriju ikonas un krāsas
 - Mēneša budžeti ar progresa joslu un pārsnieguma norādi
 - Uzkrājumu mērķu izveide, papildināšana un pārvaldība
+- Mēneša izvēles panelis
 - Sākuma panelis ar bilanci, grafiku un kategoriju plakātiem
 - Mēneša pārskats ar salīdzinājumu ar iepriekšējo mēnesi un PDF lejupielāde
 - Tumšais un gaišais motīvs
@@ -26,7 +28,7 @@ Lietotne atveras adresē http://localhost:3000. Datubāze `finance.db` tiek izve
 ## Datubāzes struktūra
 | Tabula | Lauki |
 |---|---|
-| categories | id, name, type (income/expense) |
+| categories | id, name, type (income/expense), icon, color |
 | transactions | id, category_id, title, amount_cents, type, transaction_date, description |
 | budgets | id, category_id (NULL = kopējais), month, year, amount_cents |
 | goals | id, name, target_cents, saved_cents |
@@ -43,7 +45,7 @@ Tabulu savstarpējās saites: `transactions.category_id` un `budgets.category_id
 | DELETE | /api/transactions/:id | Dzēst darījumu |
 | GET | /api/categories | Kategoriju saraksts |
 | POST | /api/categories | Pievienot kategoriju |
-| PUT | /api/categories/:id | Pārdēvēt kategoriju |
+| PUT | /api/categories/:id | Labot kategoriju (nosaukums, ikona, krāsa) |
 | DELETE | /api/categories/:id | Dzēst kategoriju (ja netiek izmantota) |
 | GET | /api/budgets?month=&year= | Budžeti ar faktiskajiem izdevumiem |
 | POST | /api/budgets | Izveidot vai atjaunot budžetu |
@@ -68,7 +70,7 @@ Testēšanas rezultāti ir failā [TESTING.md](TESTING.md).
 ## Zināmās problēmas un ierobežojumi
 - Nav lietotāju kontu un autorizācijas: dati ir kopīgi visiem, kas atver lietotni.
 - Produkcijā bezmaksas Render hostinga datubāzes dati netiek pastāvīgi saglabāti un var pazust pēc restarta vai atkārtotas izvietošanas.
-- Kategoriju ikonas ir piesaistītas nosaukumam; jaunām kategorijām tiek rādīta noklusējuma ikona.
+- Kategorijām bez iestatītas ikonas tiek rādīta noklusējuma ikona.
 - Valūta ir fiksēta (EUR).
 - Darījuma veida un kategorijas veida atbilstība serverī netiek pārbaudīta.
 - Datuma validācija pārbauda formātu, bet ne kalendāra datuma derīgumu.
