@@ -16,8 +16,9 @@ function validate(b) {
 router.get('/', (req, res) => {
   const { month, category_id, type, q } = req.query;
   let sql = `SELECT t.*, c.name AS category_name
-             FROM transactions t JOIN categories c ON c.id = t.category_id WHERE 1=1`;
-  const p = [];
+             FROM transactions t JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+             WHERE t.user_id = ?`;
+  const p = [req.user.id];
   if (month)       { sql += ` AND substr(t.transaction_date,1,7) = ?`; p.push(month); }
   if (category_id) { sql += ` AND t.category_id = ?`; p.push(category_id); }
   if (type)        { sql += ` AND t.type = ?`; p.push(type); }
@@ -30,10 +31,13 @@ router.post('/', (req, res) => {
   const errors = validate(req.body);
   if (errors.length) return res.status(400).json({ errors });
   const b = req.body;
+  const category = db.prepare('SELECT id FROM categories WHERE id = ? AND user_id = ?')
+    .get(b.category_id, req.user.id);
+  if (!category) return res.status(400).json({ errors: ['Nederīga kategorija'] });
   const info = db.prepare(`INSERT INTO transactions
-    (category_id, title, amount_cents, type, transaction_date, description)
-    VALUES (?,?,?,?,?,?)`)
-    .run(b.category_id, b.title.trim(), Math.round(b.amount * 100), b.type, b.transaction_date, b.description || null);
+    (user_id, category_id, title, amount_cents, type, transaction_date, description)
+    VALUES (?,?,?,?,?,?,?)`)
+    .run(req.user.id, b.category_id, b.title.trim(), Math.round(b.amount * 100), b.type, b.transaction_date, b.description || null);
   res.status(201).json({ id: info.lastInsertRowid });
 });
 
@@ -41,15 +45,18 @@ router.put('/:id', (req, res) => {
   const errors = validate(req.body);
   if (errors.length) return res.status(400).json({ errors });
   const b = req.body;
+  const category = db.prepare('SELECT id FROM categories WHERE id = ? AND user_id = ?')
+    .get(b.category_id, req.user.id);
+  if (!category) return res.status(400).json({ errors: ['Nederīga kategorija'] });
   const info = db.prepare(`UPDATE transactions SET category_id=?, title=?, amount_cents=?,
-    type=?, transaction_date=?, description=? WHERE id=?`)
-    .run(b.category_id, b.title.trim(), Math.round(b.amount * 100), b.type, b.transaction_date, b.description || null, req.params.id);
+    type=?, transaction_date=?, description=? WHERE id=? AND user_id=?`)
+    .run(b.category_id, b.title.trim(), Math.round(b.amount * 100), b.type, b.transaction_date, b.description || null, req.params.id, req.user.id);
   if (!info.changes) return res.status(404).json({ error: 'Nav atrasts' });
   res.json({ ok: true });
 });
 
 router.delete('/:id', (req, res) => {
-  const info = db.prepare('DELETE FROM transactions WHERE id = ?').run(req.params.id);
+  const info = db.prepare('DELETE FROM transactions WHERE id = ? AND user_id = ?').run(req.params.id, req.user.id);
   if (!info.changes) return res.status(404).json({ error: 'Nav atrasts' });
   res.json({ ok: true });
 });

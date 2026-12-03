@@ -21,13 +21,13 @@ router.get('/monthly', (req, res) => {
     SELECT
       COALESCE(SUM(CASE WHEN type='income'  THEN amount_cents END),0) AS income_cents,
       COALESCE(SUM(CASE WHEN type='expense' THEN amount_cents END),0) AS expense_cents
-    FROM transactions WHERE substr(transaction_date,1,7) = ?`).get(month);
+    FROM transactions WHERE user_id = ? AND substr(transaction_date,1,7) = ?`).get(req.user.id, month);
 
   const byCategory = db.prepare(`
     SELECT c.name, SUM(t.amount_cents) AS total_cents
-    FROM transactions t JOIN categories c ON c.id = t.category_id
-    WHERE t.type='expense' AND substr(t.transaction_date,1,7) = ?
-    GROUP BY c.id ORDER BY total_cents DESC`).all(month);
+    FROM transactions t JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+    WHERE t.user_id = ? AND t.type='expense' AND substr(t.transaction_date,1,7) = ?
+    GROUP BY c.id ORDER BY total_cents DESC`).all(req.user.id, month);
 
   res.json({ month, ...totals, balance_cents: totals.income_cents - totals.expense_cents, byCategory });
 });
@@ -42,19 +42,19 @@ router.get('/pdf', (req, res) => {
     SELECT
       COALESCE(SUM(CASE WHEN type='income'  THEN amount_cents END),0) AS income_cents,
       COALESCE(SUM(CASE WHEN type='expense' THEN amount_cents END),0) AS expense_cents
-    FROM transactions WHERE substr(transaction_date,1,7) = ?`).get(month);
+    FROM transactions WHERE user_id = ? AND substr(transaction_date,1,7) = ?`).get(req.user.id, month);
 
   const byCategory = db.prepare(`
     SELECT c.name, SUM(t.amount_cents) AS total_cents
-    FROM transactions t JOIN categories c ON c.id = t.category_id
-    WHERE t.type='expense' AND substr(t.transaction_date,1,7) = ?
-    GROUP BY c.id ORDER BY total_cents DESC LIMIT 5`).all(month);
+    FROM transactions t JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+    WHERE t.user_id = ? AND t.type='expense' AND substr(t.transaction_date,1,7) = ?
+    GROUP BY c.id ORDER BY total_cents DESC LIMIT 5`).all(req.user.id, month);
 
   const rows = db.prepare(`
     SELECT t.transaction_date, t.title, c.name AS category, t.type, t.amount_cents
-    FROM transactions t JOIN categories c ON c.id = t.category_id
-    WHERE substr(t.transaction_date,1,7) = ?
-    ORDER BY t.transaction_date, t.id`).all(month);
+    FROM transactions t JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id
+    WHERE t.user_id = ? AND substr(t.transaction_date,1,7) = ?
+    ORDER BY t.transaction_date, t.id`).all(req.user.id, month);
 
   const eur = c => (c / 100).toFixed(2).replace('.', ',') + ' €';
   const cut = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));

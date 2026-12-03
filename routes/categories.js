@@ -15,8 +15,8 @@ function readStyle(body) {
 router.get('/', (req, res) => {
   const { type } = req.query;
   const rows = type
-    ? db.prepare('SELECT * FROM categories WHERE type = ? ORDER BY name').all(type)
-    : db.prepare('SELECT * FROM categories ORDER BY type, name').all();
+    ? db.prepare('SELECT * FROM categories WHERE user_id = ? AND type = ? ORDER BY name').all(req.user.id, type)
+    : db.prepare('SELECT * FROM categories WHERE user_id = ? ORDER BY type, name').all(req.user.id);
   res.json(rows);
 });
 
@@ -27,8 +27,8 @@ router.post('/', (req, res) => {
   const s = readStyle(req.body);
   if (s.errors.length) return res.status(400).json({ error: s.errors.join(', ') });
   try {
-    const info = db.prepare('INSERT INTO categories (name, type, icon, color) VALUES (?, ?, ?, ?)')
-      .run(String(name).trim(), type, s.icon, s.color);
+    const info = db.prepare('INSERT INTO categories (user_id, name, type, icon, color) VALUES (?, ?, ?, ?, ?)')
+      .run(req.user.id, String(name).trim(), type, s.icon, s.color);
     res.status(201).json({ id: info.lastInsertRowid });
   } catch (e) {
     res.status(409).json({ error: 'Šāda kategorija jau eksistē' });
@@ -36,15 +36,15 @@ router.post('/', (req, res) => {
 });
 
 router.put('/:id', (req, res) => {
-  const cat = db.prepare('SELECT * FROM categories WHERE id = ?').get(req.params.id);
+  const cat = db.prepare('SELECT * FROM categories WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
   if (!cat) return res.status(404).json({ error: 'Nav atrasta' });
   const name = String(req.body.name ?? cat.name).trim();
   if (!name) return res.status(400).json({ error: 'Nosaukums ir obligāts' });
   const s = readStyle({ icon: req.body.icon ?? cat.icon, color: req.body.color ?? cat.color });
   if (s.errors.length) return res.status(400).json({ error: s.errors.join(', ') });
   try {
-    db.prepare('UPDATE categories SET name = ?, icon = ?, color = ? WHERE id = ?')
-      .run(name, s.icon, s.color, cat.id);
+    db.prepare('UPDATE categories SET name = ?, icon = ?, color = ? WHERE id = ? AND user_id = ?')
+      .run(name, s.icon, s.color, cat.id, req.user.id);
     res.json({ ok: true });
   } catch (e) {
     res.status(409).json({ error: 'Šāda kategorija jau eksistē' });
@@ -52,10 +52,11 @@ router.put('/:id', (req, res) => {
 });
 
 router.delete('/:id', (req, res) => {
-  const used = db.prepare('SELECT COUNT(*) c FROM transactions WHERE category_id = ?').get(req.params.id).c;
+  const used = db.prepare('SELECT COUNT(*) c FROM transactions WHERE category_id = ? AND user_id = ?')
+    .get(req.params.id, req.user.id).c;
   if (used > 0) return res.status(409).json({ error: `Kategorija tiek izmantota ${used} darījumos` });
-  db.prepare('DELETE FROM budgets WHERE category_id = ?').run(req.params.id);
-  const info = db.prepare('DELETE FROM categories WHERE id = ?').run(req.params.id);
+  db.prepare('DELETE FROM budgets WHERE category_id = ? AND user_id = ?').run(req.params.id, req.user.id);
+  const info = db.prepare('DELETE FROM categories WHERE id = ? AND user_id = ?').run(req.params.id, req.user.id);
   if (!info.changes) return res.status(404).json({ error: 'Nav atrasta' });
   res.json({ ok: true });
 });

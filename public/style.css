@@ -344,3 +344,5 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
   .topbar, .topbar-right { flex-wrap: wrap; }
   .month-nav > .month-label { min-width: 120px; }
 }
+.side-note { margin: auto .6rem 0; font-size: .75rem; color: var(--muted); }
+@media (max-width: 900px) { .side-note { display: none; } }

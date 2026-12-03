@@ -758,6 +758,7 @@ $('themeToggle').addEventListener('click', e => {
   const today = new Date().toISOString().slice(0, 10);
   $('month').value = today.slice(0, 7);
   $('date').value = today;
+  await api('/api/session'); // makes sure the visitor cookie exists before the other requests
   await loadCategories();
   loadGoals();
   refresh();

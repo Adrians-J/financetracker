@@ -32,6 +32,10 @@
 | 28 | Kategorijas labošana | Saglabājot izmaiņas, kategorijas plakāts un grafika segments attēlo jauno krāsu | ✅ Pārlūkā krāsa atjaunojās kategorijas sarakstā un izdevumu grafikā. |
 | 29 | Nederīga krāsa (kļūda) caur Postman | API atgriež HTTP 400 ar kļūdas ziņojumu; kategorija netiek saglabāta | ✅ Izolētā HTTP pārbaudē API atgrieza HTTP 400; nederīgā kategorija netika saglabāta. Postman manuāli netika izmantots. |
 | 30 | Mēneša pārslēgšana ar bultiņām un režģi | Bultiņas maina mēnesi; režģis ļauj izvēlēties mēnesi un gadu, “Šis mēnesis” atgriež tagadni | ✅ Pārlūkā pārbaudītas bultiņas, gada/mēneša izvēle, “Šis mēnesis”, klikšķis ārpus režģa un Esc; šaurā skatā navigācija atradās zem logo. |
+| 31 | Tukša darbvieta privātā logā | Jaunā sīkdatne izveido darbvietu ar 8 noklusējuma kategorijām un bez darījumiem | ✅ Izolētā servera testā ar atsevišķu sīkdatni bija 8 kategorijas un nebija darījumu. |
+| 32 | Datu izolācija starp pārlūkiem | Privātajā darbvietā pievienots darījums nav redzams parastajā darbvietā | ✅ Ar divām sīkdatnēm darījumu saraksti un pārskati bija nodalīti; citu darbvietu budžeti un mērķi netika atgriezti. |
+| 33 | Dzēst cita apmeklētāja darījumu | `DELETE /api/transactions/:id` atgriež 404; īpašnieka darījums paliek | ✅ Otras darbvietas dzēšanas pieprasījums atgrieza 404; īpašnieka darījums palika. |
+| 34 | Notīrīt sīkdatni | Pēc sīkdatnes dzēšanas izveidojas jauna tukša darbvieta ar 8 noklusējuma kategorijām | ✅ Pieprasījums bez iepriekšējās sīkdatnes saņēma jaunu tokenu, 8 kategorijas un tukšu darījumu sarakstu. |
 
 ## Atrastās kļūdas
 | Nr. | Apraksts | Statuss |

@@ -1,23 +1,14 @@
 const express = require('express');
 const path = require('path');
+const { visitor } = require('./visitor');
 const app = express();
 
-const PASSWORD = process.env.APP_PASSWORD;
-if (PASSWORD) {
-  app.use((req, res, next) => {
-    const [scheme, encoded] = (req.headers.authorization || '').split(' ');
-    if (scheme === 'Basic' && encoded) {
-      const pass = Buffer.from(encoded, 'base64').toString().split(':').slice(1).join(':');
-      if (pass === PASSWORD) return next();
-    }
-    res.set('WWW-Authenticate', 'Basic realm="FinanceTracker"');
-    res.status(401).send('Nepieciešama parole');
-  });
-}
-
-app.use(express.json());
+app.set('trust proxy', 1); // correct client IP behind a hosting proxy
+app.use(express.json({ limit: '50kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.use('/api', visitor);
+app.get('/api/session', (req, res) => res.json({ ok: true }));
 app.use('/api/transactions', require('./routes/transactions'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/budgets', require('./routes/budgets'));
