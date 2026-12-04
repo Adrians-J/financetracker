@@ -346,3 +346,9 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
 }
 .side-note { margin: auto .6rem 0; font-size: .75rem; color: var(--muted); }
 @media (max-width: 900px) { .side-note { display: none; } }
+
+/* Keep the top bar (and the month picker popup inside it) above the page content */
+.topbar { position: relative; z-index: 30; }
+@media (max-width: 900px) {
+  .topbar { position: sticky; top: 0; z-index: 30; }
+}
