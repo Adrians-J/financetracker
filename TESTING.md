@@ -70,11 +70,13 @@
 | **Rezerves kopija** | | | |
 | 44 | `npm run backup` | Fails `backups/finance_DATUMS.db` | |
 | 45 | Atjaunot kopiju (aizstāt `finance.db`) | Dati atgriežas tādi, kādi bija | |
+| 46 | Drošības galvenes atbildē (F12 → Network) | Redzamas trīs galvenes | ✅ Pagaidu servera atbildē redzamas visas trīs; `x-powered-by` nav. |
+| 47 | `node scripts/perf-db.js` | Skripts pabeidzas, indekss samazina laiku | ✅ Pabeidzās: mēneša kopsummas 3.317 ms bez indeksa un 0.447 ms ar indeksu. |
 
 ## Kopsavilkums
 | Kopā testu | Izturēti | Neizturēti | Datums |
 |---|---|---|---|
-| 45 | | | |
+| 47 | | | |
 
 ## Atrastās kļūdas
 | Nr. | Apraksts | Cēlonis | Risinājums | Statuss |

@@ -4,6 +4,13 @@ const { visitor } = require('./visitor');
 const app = express();
 
 app.set('trust proxy', 1); // correct client IP behind a hosting proxy
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 app.use(express.json({ limit: '50kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 

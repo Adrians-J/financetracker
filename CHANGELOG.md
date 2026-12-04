@@ -1,5 +1,11 @@
 # Izmaiņu vēsture
 
+## [0.8.0] 2026-12-04
+### Pievienots
+- Veiktspējas mērījumu skripti `scripts/perf-db.js`, `scripts/perf-http.js`
+- Drošības galvenes, `x-powered-by` izslēgts
+- Drošības apskats un veiktspējas analīze (MAINTENANCE.md)
+
 Formāts balstīts uz principu "Pievienots / Mainīts / Labots".
 
 ## [0.7.0] 2026-12-03
