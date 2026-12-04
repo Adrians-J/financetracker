@@ -1,101 +1,200 @@
 # FinanceTracker
 
-Tīmekļa lietotne personīgo finanšu uzskaitei: ienākumu un izdevumu reģistrēšana,
-kategorijas, mēneša budžeti, grafiki un mēneša pārskati ar PDF lejupielādi.
+Tīmekļa lietotne personīgo finanšu uzskaitei: ienākumi un izdevumi, kategorijas ar savām
+ikonām un krāsām, mēneša budžeti, uzkrājumu mērķi, grafiki un mēneša pārskats ar PDF
+lejupielādi. Katrs apmeklētājs automātiski saņem savu privāto darba vietu bez reģistrācijas.
 
 ## Tehnoloģijas
-HTML, CSS, JavaScript, Node.js, Express, SQLite (better-sqlite3), Chart.js, pdfkit, Git/GitHub, Postman.
+| Daļa | Rīks |
+|---|---|
+| Serveris | Node.js, Express |
+| Datubāze | SQLite (better-sqlite3) |
+| Lietotāja saskarne | HTML, CSS, JavaScript (bez ietvara), Chart.js |
+| PDF pārskats | pdfkit |
+| Versiju kontrole | Git, GitHub |
+| API testēšana | Postman |
 
 ## Uzstādīšana un palaišana
+Nepieciešams Node.js (LTS versija).
 ```bash
 npm install
 npm start
 ```
-Lietotne atveras adresē http://localhost:3000. Datubāze `finance.db` tiek izveidota automātiski.
+Lietotne atveras adresē http://localhost:3000. Datubāzes fails `finance.db` tiek izveidots automātiski.
+
+**PDF fonts.** Windows datorā tiek izmantots Arial. Citā sistēmā ievieto mapē `fonts/` divus failus
+`regular.ttf` un `bold.ttf` (piemēram, DejaVu Sans), lai PDF pareizi rādītu latviešu burtus.
+
+**Vides mainīgie (nav obligāti):**
+| Mainīgais | Nozīme |
+|---|---|
+| `PORT` | servera ports (noklusējums 3000) |
+| `DB_PATH` | datubāzes faila ceļš (noklusējums `finance.db`) |
+| `NODE_ENV=production` | sīkdatne tiek sūtīta tikai pa HTTPS |
+| `MAX_VISITORS` | maksimālais darba vietu skaits (noklusējums 5000) |
 
 ## Funkcijas
-- Darījumu pievienošana, labošana, dzēšana
-- Meklēšana un filtri (veids, kategorija, nosaukums)
-- Kategoriju pārvaldība (nevar dzēst kategoriju, kas tiek izmantota)
-- Kategoriju ikonas un krāsas
-- Privātas darbvietas, kas piesaistītas pārlūka sīkdatnei
-- Mēneša budžeti ar progresa joslu un pārsnieguma norādi
-- Uzkrājumu mērķu izveide, papildināšana un pārvaldība
-- Mēneša izvēles panelis
-- Sākuma panelis ar bilanci, grafiku un kategoriju plakātiem
-- Mēneša pārskats ar salīdzinājumu ar iepriekšējo mēnesi un PDF lejupielāde
-- Tumšais un gaišais motīvs
+- Darījumu pievienošana, labošana, dzēšana; meklēšana un filtri (veids, kategorija, nosaukums)
+- Kategorijas ar izvēlētu ikonu un krāsu; kategoriju nevar dzēst, ja tā tiek izmantota
+- Mēneša budžeti (pa kategorijām vai kopējais) ar progresa joslu un pārsnieguma norādi
+- Uzkrājumu mērķi ar naudas pievienošanu un izņemšanu
+- Panelis ar bilanci, kategoriju plakātiem un izdevumu grafiku; plakāts atver kategorijas logu
+- Mēneša pārskats ar salīdzinājumu ar iepriekšējo mēnesi un PDF lejupielādi
+- Tumšais un gaišais motīvs, pielāgojas datoram un telefonam
+- Privāta darba vieta katram apmeklētājam (bez pieteikšanās)
+- Datubāzes rezerves kopija ar vienu komandu
 
-## Datubāzes struktūra
-| Tabula | Lauki |
-|---|---|
-| visitors | id, token_hash, created_at, last_seen |
-| categories | id, user_id, name, type (income/expense), icon, color |
-| transactions | id, user_id, category_id, title, amount_cents, type, transaction_date, description |
-| budgets | id, user_id, category_id (NULL = kopējais), month, year, amount_cents |
-| goals | id, user_id, name, target_cents, saved_cents |
+## Arhitektūra
+```mermaid
+flowchart LR
+    B[Pārlūks<br/>HTML, CSS, JS] -->|fetch /api| E[Express serveris<br/>server.js]
+    E --> V[visitor.js<br/>sīkdatne nosaka darba vietu]
+    V --> R[routes<br/>transactions, categories,<br/>budgets, goals, reports]
+    R --> D[(SQLite<br/>finance.db)]
+    R -->|JSON vai PDF| B
+```
+Pārlūks sazinās ar serveri caur REST API (JSON). Serveris pārbauda datus, izpilda SQL
+vaicājumus un atgriež rezultātu. Visi vaicājumi ir ierobežoti ar apmeklētāja darba vietu.
 
-Summas tiek glabātas **centos kā veseli skaitļi**, lai izvairītos no noapaļošanas kļūdām.
-Finanšu tabulu `user_id` lauki norāda uz darbvietu tabulā `visitors`.
-`transactions.category_id` un `budgets.category_id` atsaucas uz `categories.id`.
+## Datubāze
+```mermaid
+erDiagram
+    VISITORS ||--o{ CATEGORIES : "ir"
+    VISITORS ||--o{ TRANSACTIONS : "ir"
+    VISITORS ||--o{ BUDGETS : "ir"
+    VISITORS ||--o{ GOALS : "ir"
+    CATEGORIES ||--o{ TRANSACTIONS : "klasificē"
+    CATEGORIES |o--o{ BUDGETS : "ierobežo"
 
-## API maršruti
+    VISITORS {
+        int id PK
+        text token_hash UK
+        int created_at
+        int last_seen
+    }
+    CATEGORIES {
+        int id PK
+        int user_id FK
+        text name
+        text type
+        text icon
+        text color
+    }
+    TRANSACTIONS {
+        int id PK
+        int user_id FK
+        int category_id FK
+        text title
+        int amount_cents
+        text type
+        text transaction_date
+        text description
+    }
+    BUDGETS {
+        int id PK
+        int user_id FK
+        int category_id FK
+        int month
+        int year
+        int amount_cents
+    }
+    GOALS {
+        int id PK
+        int user_id FK
+        text name
+        int target_cents
+        int saved_cents
+    }
+```
+Budžetam `category_id` var būt tukšs (`NULL`): tad tas ir kopējais mēneša budžets visiem izdevumiem.
+
+**Dizaina lēmumi**
+- **Summas glabājas centos kā veseli skaitļi**, jo decimāldaļskaitļi rada noapaļošanas kļūdas
+  (piemēram, 0,1 + 0,2 nav tieši 0,3).
+- **Datumi** glabājas kā teksts `GGGG-MM-DD`, tāpēc tos var pareizi kārtot un filtrēt pēc mēneša.
+- **Kategorijas dati netiek dublēti darījumos**: darījumā ir tikai `category_id`, un nosaukumu,
+  ikonu un krāsu iegūst ar `JOIN`. Tā datus var mainīt vienā vietā.
+- **Ierobežojumi:** `PRIMARY KEY`, `FOREIGN KEY` (ieslēgti ar `PRAGMA foreign_keys = ON`),
+  `CHECK` (veids ir `income` vai `expense`, summa > 0, mēnesis 1–12), `UNIQUE` (kategorijas
+  nosaukums vienam apmeklētājam; viens budžets vienai kategorijai mēnesī).
+- **Indeksi:** `transactions (user_id, transaction_date)` un `categories (user_id)` paātrina
+  mēneša vaicājumus.
+- **Vaicājumu veidi:** `JOIN`, `GROUP BY` ar `SUM`, `CASE WHEN` kopsummām, apakšvaicājums
+  budžeta izlietojumam, transakcijas (`db.transaction`) vairākiem saistītiem ierakstiem.
+
+## API
 | Metode | Adrese | Darbība |
 |---|---|---|
-| GET | /api/transactions | Darījumu saraksts (filtri: month, category_id, type, q) |
-| POST | /api/transactions | Pievienot darījumu |
-| PUT | /api/transactions/:id | Labot darījumu |
-| DELETE | /api/transactions/:id | Dzēst darījumu |
-| GET | /api/session | Izveidot vai atjaunot pašreizējo darbvietas sīkdatni |
-| GET | /api/categories | Kategoriju saraksts |
-| POST | /api/categories | Pievienot kategoriju |
-| PUT | /api/categories/:id | Labot kategoriju (nosaukums, ikona, krāsa) |
-| DELETE | /api/categories/:id | Dzēst kategoriju (ja netiek izmantota) |
-| GET | /api/budgets?month=&year= | Budžeti ar faktiskajiem izdevumiem |
-| POST | /api/budgets | Izveidot vai atjaunot budžetu |
-| DELETE | /api/budgets/:id | Dzēst budžetu |
-| GET | /api/goals | Uzkrājumu mērķu saraksts |
-| POST | /api/goals | Izveidot uzkrājumu mērķi |
-| POST | /api/goals/:id/deposit | Pievienot vai izņemt naudu no mērķa |
-| DELETE | /api/goals/:id | Dzēst uzkrājumu mērķi |
-| GET | /api/reports/monthly?month=YYYY-MM | Mēneša kopsavilkums |
+| GET | /api/session | izveido darba vietu, ja vēl nav |
+| GET | /api/transactions | saraksts (filtri: month, category_id, type, q) |
+| POST | /api/transactions | pievienot darījumu |
+| PUT | /api/transactions/:id | labot darījumu |
+| DELETE | /api/transactions/:id | dzēst darījumu |
+| GET | /api/categories | kategoriju saraksts |
+| POST | /api/categories | pievienot kategoriju (name, type, icon, color) |
+| PUT | /api/categories/:id | labot nosaukumu, ikonu, krāsu |
+| DELETE | /api/categories/:id | dzēst (ja netiek izmantota) |
+| GET | /api/budgets?month=&year= | budžeti ar faktiskajiem izdevumiem |
+| POST | /api/budgets | izveidot vai atjaunot budžetu |
+| DELETE | /api/budgets/:id | dzēst budžetu |
+| GET | /api/goals | mērķu saraksts |
+| POST | /api/goals | izveidot mērķi |
+| POST | /api/goals/:id/deposit | pievienot (vai ar mīnusu izņemt) naudu |
+| DELETE | /api/goals/:id | dzēst mērķi |
+| GET | /api/reports/monthly?month=YYYY-MM | mēneša kopsavilkums |
 | GET | /api/reports/pdf?month=YYYY-MM | PDF pārskata lejupielāde |
 
-## Rezerves kopija
+Kļūdu kodi: `400` nederīgi dati, `404` ieraksts nav atrasts, `409` konflikts (dublikāts vai
+kategorija tiek izmantota), `429` pārāk daudz pieprasījumu.
+
+## Drošība
+- **SQL injekcijas novēršana:** visi vaicājumi ir parametrizēti (`?`), lietotāja teksts netiek
+  ievietots SQL tekstā.
+- **XSS novēršana:** frontend visu lietotāja ievadīto tekstu ekranē pirms attēlošanas.
+- **Validācija abās pusēs:** pārlūkā (`required`, `min`) un serverī (veids, summa, datums, krāsa).
+- **Darba vietas:** apmeklētāju atpazīst pēc nejaušas sīkdatnes (`HttpOnly`, `SameSite=Lax`,
+  `Secure` produkcijā). Datubāzē glabājas tikai tās SHA-256 jaucējkods.
+- **Datu izolācija:** katram vaicājumam ir `user_id`, tāpēc cita apmeklētāja ieraksta numurs
+  atgriež `404`.
+- **Ierobežojumi:** ne vairāk kā 20 jaunas darba vietas stundā no vienas IP adreses, kopējais
+  darba vietu limits, JSON pieprasījums līdz 50 KB. Neaktīvās darba vietas tiek dzēstas pēc 90 dienām.
+
+## Rezerves kopijas
 ```bash
 npm run backup
 ```
-Kopija tiek saglabāta mapē `backups/` ar šodienas datumu. Atjaunošanai aptur serveri
-un aizstāj `finance.db` ar kopiju.
+Kopija tiek saglabāta mapē `backups/` ar šodienas datumu (izmanto SQLite `backup` metodi, tāpēc
+ir droša arī tad, kad serveris darbojas).
 
-## Privātums un datu glabāšana
-Lietotne neprasa vārdu, e-pastu vai konta datus. Katrā pārlūkā darbvietu piesaista
-nejauša `HttpOnly` sīkdatne; lietotāja ievadītie finanšu dati tiek glabāti datubāzē.
-Ja sīkdatne tiek izdzēsta vai izmantota cita ierīce, tiek izveidota jauna darbvieta.
-Neaktīvas darbvietas un to dati tiek dzēsti pēc 90 dienām. Sīkdatnes vērtība nav
-atkopšanas metode, tāpēc svarīgus pārskatus lejupielādē.
+**Atjaunošana:** aptur serveri (`Ctrl + C`), aizstāj `finance.db` ar kopiju no `backups/`
+un palaid serveri vēlreiz.
 
-Produkcijā iestati `NODE_ENV=production`, `DB_PATH` uz pastāvīgu disku vai sējumu
-(piemēram, `/var/data/finance.db`) un pēc vajadzības `MAX_VISITORS`. HTTPS režīmā
-sīkdatne tiek sūtīta tikai pa drošu savienojumu. Pirms publiskas izvietošanas pārbaudi
-hostinga datu saglabāšanas nosacījumus un piemērojamās privātuma prasības; šis apraksts
-nav juridisks padoms.
+## Projekta struktūra
+```
+server.js          servera ieejas punkts
+visitor.js         apmeklētāja darba vietas noteikšana
+db.js              datubāzes shēma, migrācijas, noklusējuma dati
+backup.js          rezerves kopijas skripts
+routes/            API maršruti (transactions, categories, budgets, goals, reports)
+public/            frontend (index.html, style.css, app.js)
+```
 
-## Testēšana
-Testēšanas rezultāti ir failā [TESTING.md](TESTING.md).
+## Dokumentācija
+- [TESTING.md](TESTING.md): testu saraksts, rezultāti un atrastās kļūdas
+- [CHANGELOG.md](CHANGELOG.md): izmaiņu vēsture
+- [MAINTENANCE.md](MAINTENANCE.md): uzturēšanas process, izmaiņu pieprasījumi, ietekmes analīze
 
-## Zināmās problēmas un ierobežojumi
-- Nav konta vai atkopšanas iespējas, ja darbvietas sīkdatne tiek izdzēsta.
-- Produkcijā bezmaksas Render hostinga datubāzes dati netiek pastāvīgi saglabāti un var pazust pēc restarta vai atkārtotas izvietošanas.
-- Kategorijām bez iestatītas ikonas tiek rādīta noklusējuma ikona.
+## Zināmie ierobežojumi
+- Dati ir piesaistīti pārlūka sīkdatnei: citā ierīcē vai pēc sīkdatņu dzēšanas darba vieta ir tukša.
+- Bezmaksas hostinga pakalpojumos datubāzes fails var tikt dzēsts pēc servera pārstartēšanas.
 - Valūta ir fiksēta (EUR).
-- Darījuma veida un kategorijas veida atbilstība serverī netiek pārbaudīta.
-- Datuma validācija pārbauda formātu, bet ne kalendāra datuma derīgumu.
+- Automātiskie testi vēl nav ieviesti, testēšana notiek manuāli un ar Postman.
+- [pievieno savas atrastās problēmas]
 
 ## Izmantotie rīki
-Projekts izstrādāts prakses laikā. Koda veidošanā izmantots AI palīgs (Claude)
-kā mācību un izstrādes atbalsts; arhitektūra, testēšana un galīgie lēmumi pieņemti
-paša izstrādātāja ziņā.
+Projekts izstrādāts prakses laikā. Koda izstrādē izmantots AI palīgs (Claude) kā mācību un
+izstrādes atbalsts. Arhitektūra, testēšana un galīgie lēmumi pieņemti paša izstrādātāja ziņā.
+[Pārbaudi ar skolotāju, kā šis teikums jāformulē.]
 
 ## Autors
-Adriāns, 27. grupa, 17.11.2026
+[Vārds Uzvārds], [grupa], [datums]

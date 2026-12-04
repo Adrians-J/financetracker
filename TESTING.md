@@ -1,45 +1,90 @@
-# Testēšanas rezultāti
+# Testēšana
 
-| Nr. | Tests | Gaidāmais rezultāts | Rezultāts |
+## Testēšanas vide
+| Parametrs | Vērtība |
+|---|---|
+| Operētājsistēma | Windows [versija] |
+| Node.js | [node --version] |
+| Pārlūks | Chrome [versija] |
+| Datums | [datums] |
+| Rīki | pārlūka konsole (F12), Postman |
+
+## Metodes
+- **Manuālie testi** lietotnes saskarnē.
+- **API testi** ar Postman (derīgi un nederīgi pieprasījumi). Kolekcija eksportēta failā `postman_collection.json`.
+- **Drošības testi**: ievades ar ļaunprātīgu saturu, citu apmeklētāju ierakstu numuri.
+
+## Testu saraksts
+| Nr. | Tests (ievade) | Gaidāmais rezultāts | Rezultāts |
 |---|---|---|---|
-| 1 | Pievienot ienākumu ar derīgu summu un datumu | Darījums parādās sarakstā, bilance palielinās | ✅ Darījums parādījās; ienākumi un bilance palielinājās līdz 100.00 €. |
-| 2 | Pievienot izdevumu ar derīgu summu un datumu | Darījums parādās sarakstā, bilance samazinās | ✅ Darījums parādījās; bilance samazinājās līdz 75.00 €. |
-| 3 | Pievienot ar tukšu nosaukumu | Kļūdas ziņojums, darījums netiek saglabāts | ✅ Pārlūka obligātā lauka validācija apturēja iesniegšanu; darījums netika saglabāts. |
-| 4 | Pievienot ar summu 0 | Kļūdas ziņojums | ✅ Pārlūka minimālās vērtības validācija apturēja iesniegšanu; darījums netika saglabāts. |
-| 5 | Pievienot ar negatīvu summu | Kļūdas ziņojums | ✅ Pārlūka minimālās vērtības validācija noraidīja negatīvu summu; darījums netika saglabāts. |
-| 6 | Labot darījumu | Izmaiņas redzamas sarakstā, plakātā un grafikā | ✅ Summa un nosaukums atjaunojās sarakstā, kategorijas plakātā un grafikā. |
-| 7 | Dzēst darījumu | Darījums pazūd, summas atjaunojas | ✅ Darījums pazuda; izdevumi atjaunojās uz 0.00 €, bilance — uz 100.00 €, grafiks palika tukšs. |
-| 8 | Kategoriju filtrs | Redzami tikai izvēlētās kategorijas darījumi | ✅ Pārtikas filtrā bija redzams tikai Pārtikas darījums. |
-| 9 | Veida filtrs (ienākumi/izdevumi) | Redzami tikai attiecīgā veida darījumi | ✅ Ienākumu filtrā bija redzams tikai ienākuma darījums. |
-| 10 | Meklēšana pēc nosaukuma | Redzami tikai atbilstošie darījumi | ✅ Daļēja nosaukuma meklēšana atrada atbilstošo darījumu. |
-| 11 | Mēneša kopsummas pret sarakstu | Summas sakrīt ar darījumu sarakstu | ✅ Saraksta un pārskata summas sakrita: ienākumi 100.00 €, izdevumi 30.00 €. |
-| 12 | Bilance | Bilance = ienākumi − izdevumi | ✅ Bilance bija 70.00 € (100.00 € − 30.00 €). |
-| 13 | Budžeta atlikums | Atlikums = budžets − izdevumi | ✅ Pie 20.00 € budžeta un 30.00 € izdevumiem atlikums bija −10.00 €. |
-| 14 | Budžeta pārsniegums | Josla kļūst sarkana, redzams "Pārsniegts par..." | ✅ Joslai bija `over` klase; rādīja “Pārsniegts par 10.00 €”. |
-| 15 | Grafiks pēc darījuma pievienošanas/dzēšanas | Grafiks atjaunojas | ✅ Pēc izdevuma pievienošanas grafikā bija 30.00 €; pēc dzēšanas parādījās tukšā stāvokļa paziņojums. |
-| 16 | Tukšs mēnesis (nav darījumu) | Parādās paziņojumi "Nav darījumu", nav kļūdu | ✅ Redzami paziņojumi par darījumu un izdevumu neesamību; kļūdu nebija. |
-| 17 | Servera apturēšana | Parādās kļūdas paziņojums, lapa nesabrūk | ✅ Rādījās “Neizdevās ielādēt datus: Failed to fetch”; lapa palika attēlota. |
-| 18 | Dzēst kategoriju ar darījumiem | Kļūdas ziņojums, kategorija paliek | ✅ Serveris atgrieza kļūdu; kategorija palika sarakstā. |
-| 19 | Pievienot kategoriju ar esošu nosaukumu | Kļūdas ziņojums | ✅ Serveris atgrieza HTTP 409; tika parādīts “Šāda kategorija jau eksistē”. |
-| 20 | PDF lejupielāde: fails atveras, garumzīmes un summas ir pareizas | PDF fails satur pārskatu ar latviešu burtiem un summām | ✅ Saite pieprasīja PDF ar `attachment` galveni; automatizētais pārlūks neuzrādīja lejupielādes notikumu. Atvērtajā PDF redzams kopsavilkums, top kategorija un darījumi; summas sakrīt ar lapu, ā/č/ē/ģ/ī/ķ/ļ/ņ/š/ū/ž un € redzami pareizi, ienākumi zaļi ar +, izdevumi sarkani ar −. Tukšā mēnesī redzams “Šim mēnesim nav darījumu.” |
-| 21 | Rezerves kopija (`npm run backup`) | Mapē `backups` parādās fails | ✅ Izveidots `backups/finance_2026-12-02.db` (28 672 baiti). |
-| 22 | Lapas izskats telefonā (F12 → ierīces režīms) | Izkārtojums pielāgojas vienai kolonnai | ❌ Izkārtojums pārslēdzās uz vienu kolonnu, bet saglabājās horizontāla pārplūde (`scrollWidth` 571 px, `clientWidth` 469 px). |
-| 23 | Izveidot mērķi | Mērķis parādās sarakstā ar norādīto mērķa summu un 0.00 € uzkrājumu | Nav veikts |
-| 24 | Pievienot naudu mērķim | Uzkrātā summa un progresa josla atjaunojas | Nav veikts |
-| 25 | Izņemt vairāk nekā uzkrāts (kļūda) | Tiek parādīta kļūda; uzkrātā summa nemainās | Nav veikts |
-| 26 | Mērķa sasniegšana | Sasniedzot mērķa summu, redzams 100% progress un paziņojums “Mērķis sasniegts!” | Nav veikts |
-| 27 | Jauna kategorija ar izvēlētu ikonu un krāsu | Jaunā kategorija sarakstā un plakātā izmanto izvēlēto ikonu un krāsu | ✅ Pārlūkā priekšskatījums uzreiz mainījās; izvēlētā ikona un krāsa saglabājās kategorijas sarakstā un plakātā. |
-| 28 | Kategorijas labošana | Saglabājot izmaiņas, kategorijas plakāts un grafika segments attēlo jauno krāsu | ✅ Pārlūkā krāsa atjaunojās kategorijas sarakstā un izdevumu grafikā. |
-| 29 | Nederīga krāsa (kļūda) caur Postman | API atgriež HTTP 400 ar kļūdas ziņojumu; kategorija netiek saglabāta | ✅ Izolētā HTTP pārbaudē API atgrieza HTTP 400; nederīgā kategorija netika saglabāta. Postman manuāli netika izmantots. |
-| 30 | Mēneša pārslēgšana ar bultiņām un režģi | Bultiņas maina mēnesi; režģis ļauj izvēlēties mēnesi un gadu, “Šis mēnesis” atgriež tagadni | ✅ Pārlūkā pārbaudītas bultiņas, gada/mēneša izvēle, “Šis mēnesis”, klikšķis ārpus režģa un Esc; šaurā skatā navigācija atradās zem logo. |
-| 31 | Tukša darbvieta privātā logā | Jaunā sīkdatne izveido darbvietu ar 8 noklusējuma kategorijām un bez darījumiem | ✅ Izolētā servera testā ar atsevišķu sīkdatni bija 8 kategorijas un nebija darījumu. |
-| 32 | Datu izolācija starp pārlūkiem | Privātajā darbvietā pievienots darījums nav redzams parastajā darbvietā | ✅ Ar divām sīkdatnēm darījumu saraksti un pārskati bija nodalīti; citu darbvietu budžeti un mērķi netika atgriezti. |
-| 33 | Dzēst cita apmeklētāja darījumu | `DELETE /api/transactions/:id` atgriež 404; īpašnieka darījums paliek | ✅ Otras darbvietas dzēšanas pieprasījums atgrieza 404; īpašnieka darījums palika. |
-| 34 | Notīrīt sīkdatni | Pēc sīkdatnes dzēšanas izveidojas jauna tukša darbvieta ar 8 noklusējuma kategorijām | ✅ Pieprasījums bez iepriekšējās sīkdatnes saņēma jaunu tokenu, 8 kategorijas un tukšu darījumu sarakstu. |
+| **Darījumi** | | | |
+| 1 | Pievienot ienākumu 1200 € (Alga) | Parādās sarakstā, bilance +1200 | |
+| 2 | Pievienot izdevumu 23,50 € (Pārtika) | Parādās sarakstā, bilance −23,50 | |
+| 3 | Tukšs nosaukums | Kļūdas ziņojums, nesaglabājas | |
+| 4 | Summa 0 | Kļūdas ziņojums | |
+| 5 | Negatīva summa (Postman) | 400 | |
+| 6 | Nederīgs datums (Postman: `2026-13-45x`) | 400 | |
+| 7 | Izdevuma veids ar ienākumu kategoriju (Postman) | 400 | |
+| 8 | Pievienot 0,10 € un 0,20 € | Kopsumma tieši 0,30 € | |
+| 9 | Labot darījuma summu | Izmaiņas redzamas sarakstā, plakātā, grafikā | |
+| 10 | Dzēst darījumu | Pazūd, summas atjaunojas | |
+| 11 | Meklēt pēc nosaukuma | Tikai atbilstošie ieraksti | |
+| 12 | Filtrs pēc veida un kategorijas | Tikai atbilstošie ieraksti | |
+| **Kategorijas** | | | |
+| 13 | Jauna kategorija ar ikonu un krāsu | Plakāts parādās panelī ar izvēlēto izskatu | |
+| 14 | Kategorija ar esošu nosaukumu | Kļūda, 409 | |
+| 15 | Labot ikonu un krāsu | Plakāts un grafiks pārkrāsojas | |
+| 16 | Dzēst kategoriju ar darījumiem | Kļūda, kategorija paliek | |
+| 17 | Dzēst tukšu kategoriju | Pazūd | |
+| 18 | Nederīga krāsa (Postman: `red`) | 400 | |
+| **Budžeti** | | | |
+| 19 | Iestatīt budžetu kategorijai | Josla un atlikums plakātā un sarakstā | |
+| 20 | Izdevumi virs budžeta | Josla sarkana, "Pārsniegts par..." | |
+| 21 | Kopējais budžets (visi izdevumi) | Redzams sarakstā | |
+| 22 | Atkārtoti iestatīt to pašu budžetu | Tiek aizstāts, dublikāta nav | |
+| 23 | Dzēst budžetu | Pazūd | |
+| **Mērķi** | | | |
+| 24 | Izveidot mērķi 800 € | Parādās ar 0% | |
+| 25 | Pievienot 150 € | Josla 19% | |
+| 26 | Izņemt vairāk nekā uzkrāts | Kļūda, summa nemainās | |
+| 27 | Sasniegt mērķi | Rādās "Mērķis sasniegts" | |
+| **Pārskati** | | | |
+| 28 | Mēneša pārskata summas | Sakrīt ar darījumu sarakstu | |
+| 29 | Janvāris (salīdzinājums ar iepriekšējo decembri) | Pareizs iepriekšējais gads | |
+| 30 | PDF lejupielāde | Fails atveras, garumzīmes un summas pareizas | |
+| 31 | Mēnesis bez darījumiem | Paziņojumi, nav kļūdu, PDF tukšs, bet derīgs | |
+| **Privātums un drošība** | | | |
+| 32 | Atvērt lietotni privātajā logā | Tukša darba vieta ar noklusējuma kategorijām | |
+| 33 | DELETE /api/transactions/{cita apmeklētāja ID} | 404, ieraksts paliek | |
+| 34 | Nosaukums `<img src=x onerror=alert(1)>` | Rādās kā teksts, brīdinājums neparādās | |
+| 35 | Meklēšana `' OR 1=1 --` | Nav kļūdas, nav papildu datu | |
+| 36 | Pieprasījums virs 50 KB (Postman) | 413 | |
+| 37 | Sīkdatne `ft_visitor` | Atzīmēta kā HttpOnly | |
+| **Saskarne** | | | |
+| 38 | Pārslēgt skatus sānjoslā | Katrs skats ietilpst ekrānā | |
+| 39 | Mobilais režīms (F12, Ctrl+Shift+M) | Izvēlne apakšā, viena kolonna | |
+| 40 | Pārslēgt motīvu un pārlādēt lapu | Izvēle saglabājas | |
+| 41 | Mēneša izvēle: bultiņas, režģis, gada maiņa | Dati atjaunojas | |
+| 42 | Plakāta logs: pievienot izdevumu, iestatīt budžetu | Dati atjaunojas fonā | |
+| 43 | Apturēt serveri un mēģināt pievienot | Kļūdas ziņojums, lapa nesabrūk | |
+| **Rezerves kopija** | | | |
+| 44 | `npm run backup` | Fails `backups/finance_DATUMS.db` | |
+| 45 | Atjaunot kopiju (aizstāt `finance.db`) | Dati atgriežas tādi, kādi bija | |
+
+## Kopsavilkums
+| Kopā testu | Izturēti | Neizturēti | Datums |
+|---|---|---|---|
+| 45 | | | |
 
 ## Atrastās kļūdas
-| Nr. | Apraksts | Statuss |
-|---|---|---|
-| 1 | Šaurā skatā lapas saturs pārplūst horizontāli, lai gan galvenais izkārtojums ir vienā kolonnā. | Atvērta |
-| 2 | Servera validācija nepārbauda, vai darījuma veids atbilst izvēlētās kategorijas veidam. | Atvērta |
-| 3 | Datuma validācija pārbauda formātu, bet ne kalendāra datuma derīgumu. | Atvērta |
+| Nr. | Apraksts | Cēlonis | Risinājums | Statuss |
+|---|---|---|---|---|
+| K-01 | Lapa `localhost:3000` balta | `index.html` bija tukšs, izmaiņas nebija saglabātas | Failu saturs saglabāts (Save All) | Labots |
+| K-02 | Lapai nav dizaina, kategorijas netiek ielādētas | `style.css` un `app.js` nebija saglabāti vai bija nepilni | Faili aizstāti ar pilnajām versijām | Labots |
+| K-03 | `git` nav atpazīts PowerShell | Git mape nebija sistēmas PATH sarakstā | Pievienots `C:\Program Files\Git\cmd`, VS Code pārstartēts | Labots |
+| K-04 | Pēc nepareizas komandas lietotāja PATH saturēja tikai Git ceļu | Komandā bija lieka `\` pirms `$old`, un iepriekšējā vērtība netika nolasīta | PATH sarakstā atjaunoti trūkstošie ceļi | Labots |
+| K-05 | Pirmajā commitā iekļauts `node_modules` (~11 MB) | `.gitignore` nebija pareizi iestatīts | `git rm -r --cached node_modules`, atjaunots `.gitignore` | Labots |
+| K-06 | `git push` neizdevās ("no upstream branch") | Zars nebija saistīts ar GitHub | `git push -u origin main` | Labots |
+| K-07 | Terminālis "iesala" (`fwd-i-search`) | `Ctrl + S` nospiests terminālī, nevis redaktorā | `Esc` vai `Ctrl + C`; saglabāšana ar `Ctrl + K`, tad `S` | Labots |
+| K-08 | Plakāts neatvēra kategorijas logu | Palika vecais klikšķa apstrādātājs, kas ritināja uz formu | Vecais bloks izdzēsts (atrasts ar `Select-String`) | Labots |
+| K-09 | [pievieno] | | | |
