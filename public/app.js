@@ -3,6 +3,9 @@ let categories = [];
 let txCache = [];
 let editingId = null;
 let budgets = [];
+let posterType = 'expense';
+let incomeByCat = {};
+let lastByCategory = [];
 const $ = id => document.getElementById(id);
 const eur = cents => (cents / 100).toFixed(2) + ' €';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -59,24 +62,29 @@ function renderCategoryOptions() {
 function renderPosters(byCategory) {
   const spent = Object.fromEntries(byCategory.map(c => [c.name, c.total_cents]));
   $('posters').innerHTML = categories
-    .filter(c => c.type === 'expense')
+    .filter(c => c.type === posterType)
     .map(c => {
       const [a, b] = gradFor(c.id);
-      const bud = budgets.find(x => x.category_id === c.id);
-      let extra = `<small>${eur(spent[c.name] || 0)}</small>`;
-      if (bud) {
-        const pct = Math.min(100, Math.round(bud.spent_cents / bud.amount_cents * 100));
-        extra = `<span class="bar ${bud.exceeded ? 'over' : ''}"><i style="width:${pct}%"></i></span>
-                 <small>${eur(bud.spent_cents)} / ${eur(bud.amount_cents)}</small>`;
+      let extra;
+      if (posterType === 'income') {
+        extra = `<small>+${eur(incomeByCat[c.name] || 0)}</small>`;
+      } else {
+        const bud = budgets.find(x => x.category_id === c.id);
+        extra = `<small>${eur(spent[c.name] || 0)}</small>`;
+        if (bud) {
+          const pct = Math.min(100, Math.round(bud.spent_cents / bud.amount_cents * 100));
+          extra = `<span class="bar ${bud.exceeded ? 'over' : ''}"><i style="width:${pct}%"></i></span>
+                   <small>${eur(bud.spent_cents)} / ${eur(bud.amount_cents)}</small>`;
+        }
       }
       return `<button type="button" class="poster" data-id="${c.id}" style="--a:${a};--b:${b}">
-        <span class="poster-icon">${iconFor(c.name)}</span>
+        <span class="poster-icon">${esc(iconFor(c.name))}</span>
         <span class="poster-info">
           <strong>${esc(c.name)}</strong>
           ${extra}
         </span>
       </button>`;
-    }).join('');
+    }).join('') || '<p class="muted">Nav kategoriju.</p>';
 }
 
 async function loadDashboard(month) {
@@ -85,6 +93,10 @@ async function loadDashboard(month) {
   $('income').textContent = eur(r.income_cents);
   $('expense').textContent = eur(r.expense_cents);
 
+  const inc = await api(`/api/transactions?month=${month}&type=income`);
+  incomeByCat = {};
+  inc.forEach(t => { incomeByCat[t.category_name] = (incomeByCat[t.category_name] || 0) + t.amount_cents; });
+  lastByCategory = r.byCategory;
   renderPosters(r.byCategory);
 
   chart?.destroy(); // svarīgi, lai grafiks atjaunotos pēc izmaiņām
@@ -352,6 +364,10 @@ async function openCategory(id) {
 
 async function renderModal() {
   if (!modalCat) return;
+  const isIncome = modalCat.type === 'income';
+  const word = isIncome ? 'ienākumu' : 'izdevumu';
+  const sign = isIncome ? '+' : '−';
+  const cls = isIncome ? 'income' : 'expense';
   const month = $('month').value;
   const [y, m] = month.split('-').map(Number);
   let rows;
@@ -363,34 +379,46 @@ async function renderModal() {
   }
 
   const total = rows.reduce((s, t) => s + t.amount_cents, 0);
-  const bud = budgets.find(b => b.category_id === modalCat.id);
   const today = new Date().toISOString().slice(0, 10);
   const defDate = today.startsWith(month) ? today : month + '-01';
   const lastDay = String(new Date(y, m, 0).getDate()).padStart(2, '0');
 
-  const budgetHtml = bud ? `
-    <span class="bar ${bud.exceeded ? 'over' : ''}"><i style="width:${Math.min(100, Math.round(bud.spent_cents / bud.amount_cents * 100))}%"></i></span>
-    <small class="${bud.exceeded ? 'over-text' : 'muted'}">
-      Budžets ${eur(bud.amount_cents)} · ${bud.exceeded ? 'pārsniegts par ' + eur(-bud.remaining_cents) : 'atlicis ' + eur(bud.remaining_cents)}
-    </small>` : '<small class="muted">Šim mēnesim budžets nav iestatīts.</small>';
+  let budgetHtml = '';
+  let budgetForm = '';
+  if (!isIncome) {
+    const bud = budgets.find(b => b.category_id === modalCat.id);
+    budgetHtml = bud ? `
+      <span class="bar ${bud.exceeded ? 'over' : ''}"><i style="width:${Math.min(100, Math.round(bud.spent_cents / bud.amount_cents * 100))}%"></i></span>
+      <small class="${bud.exceeded ? 'over-text' : 'muted'}">
+        Budžets ${eur(bud.amount_cents)} · ${bud.exceeded ? 'pārsniegts par ' + eur(-bud.remaining_cents) : 'atlicis ' + eur(bud.remaining_cents)}
+      </small>` : '<small class="muted">Šim mēnesim budžets nav iestatīts.</small>';
+    budgetForm = `
+      <div class="modal-section">
+        <h3>Mēneša budžets</h3>
+        <form id="quickBudget" class="mini-form">
+          <input id="qBudget" type="number" step="0.01" min="0.01" placeholder="Budžets (€)" required>
+          <button type="submit" class="primary">Saglabāt</button>
+        </form>
+      </div>`;
+  }
 
   const list = rows.length ? rows.map(t => `
     <div class="modal-tx">
       <span><strong>${esc(t.title)}</strong><br><small class="muted">${esc(t.transaction_date)}</small></span>
-      <span class="expense">−${eur(t.amount_cents)}</span>
+      <span class="${cls}">${sign}${eur(t.amount_cents)}</span>
       <button class="del" data-id="${t.id}">Dzēst</button>
-    </div>`).join('') : '<p class="muted">Šim mēnesim nav izdevumu šajā kategorijā.</p>';
+    </div>`).join('') : `<p class="muted">Šim mēnesim šajā kategorijā nav ${word}.</p>`;
 
   $('modalBody').innerHTML = `
     <div class="modal-head">
-      <span class="modal-icon">${iconFor(modalCat.name)}</span>
+      <span class="modal-icon">${esc(iconFor(modalCat.name))}</span>
       <div><h2>${esc(modalCat.name)}</h2><span class="muted">${month}</span></div>
     </div>
-    <div class="modal-total">${eur(total)}</div>
+    <div class="modal-total ${cls}">${eur(total)}</div>
     ${budgetHtml}
 
     <div class="modal-section">
-      <h3>Pievienot izdevumu</h3>
+      <h3>Pievienot ${word}</h3>
       <form id="quickForm">
         <input class="full" id="qTitle" placeholder="Nosaukums" required>
         <input id="qAmount" type="number" step="0.01" min="0.01" placeholder="Summa" required>
@@ -399,18 +427,12 @@ async function renderModal() {
       </form>
     </div>
 
-    <div class="modal-section">
-      <h3>Mēneša budžets</h3>
-      <form id="quickBudget" class="mini-form">
-        <input id="qBudget" type="number" step="0.01" min="0.01" placeholder="Budžets (€)" required>
-        <button type="submit" class="primary">Saglabāt</button>
-      </form>
-    </div>
+    ${budgetForm}
 
     <p id="qError" class="error"></p>
 
     <div class="modal-section">
-      <h3>Izdevumi šajā mēnesī</h3>
+      <h3>${isIncome ? 'Ienākumi' : 'Izdevumi'} šajā mēnesī</h3>
       ${list}
     </div>`;
 }
@@ -430,7 +452,7 @@ $('modalBody').addEventListener('submit', async e => {
       await api('/api/transactions', {
         method: 'POST', headers,
         body: JSON.stringify({
-          title: $('qTitle').value, amount: $('qAmount').value, type: 'expense',
+          title: $('qTitle').value, amount: $('qAmount').value, type: modalCat.type,
           category_id: modalCat.id, transaction_date: $('qDate').value, description: ''
         })
       });
@@ -735,6 +757,14 @@ $('monthPop').addEventListener('click', e => {
 
 document.addEventListener('click', e => { if (!e.target.closest('.month-nav')) closeMonthPop(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMonthPop(); });
+
+$('posterTabs').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  posterType = b.dataset.type;
+  document.querySelectorAll('#posterTabs button').forEach(x => x.classList.toggle('active', x === b));
+  renderPosters(lastByCategory);
+});
 
 function setTheme(theme, redraw = true) {
  document.documentElement.dataset.theme = theme;

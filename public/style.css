@@ -352,3 +352,11 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
 @media (max-width: 900px) {
   .topbar { position: sticky; top: 0; z-index: 30; }
 }
+.seg { display: inline-flex; padding: 3px; gap: 3px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; }
+.seg button {
+  border: 0; background: transparent; color: var(--muted); padding: .35rem .9rem;
+  border-radius: 999px; cursor: pointer; font-family: inherit; font-size: .85rem; font-weight: 500;
+}
+.seg button.active { background: var(--accent); color: #fff; }
+.modal-total.income, .modal-tx .income { color: var(--green); }
+.modal-total.expense, .modal-tx .expense { color: var(--red); }
