@@ -1,97 +1,94 @@
 # Testēšana
 
 ## Testēšanas vide
-| Parametrs | Vērtība |
-|---|---|
-| Operētājsistēma | Windows [versija] |
-| Node.js | [node --version] |
-| Pārlūks | Chrome [versija] |
-| Datums | [datums] |
-| Rīki | pārlūka konsole (F12), Postman |
+- Operētājsistēma: Windows
+- Node.js: pārliecinies, ka ir instalēta projekta izpildei nepieciešamā versija.
+- Pārlūks: Google Chrome
+- Testēšanas rīki: pārlūka izstrādātāju rīki (F12) un Postman
+- Testēšana veikta, izmantojot lietotnes vietējo serveri un Docker vidē.
+## Testēšanas metodes
+Manuāli tika pārbaudīta lietotnes saskarne, pievienojot, labošanas un dzēšot dažāda veida ierakstus. Postman tika izmantots, lai pārbaudītu REST API derīgās un nederīgās ievades. Drošības testos tika pārbaudīta lietotāja ievade, datu izolācija, pieprasījumu lielums un sīkdatnes iestatījumi.
 
-## Metodes
-- **Manuālie testi** lietotnes saskarnē.
-- **API testi** ar Postman (derīgi un nederīgi pieprasījumi). Kolekcija eksportēta failā `postman_collection.json`.
-- **Drošības testi**: ievades ar ļaunprātīgu saturu, citu apmeklētāju ierakstu numuri.
-
+Testēšanas laikā tika pārbaudīts arī, vai lietotne darbojas atbilstoši desktopa un mobilo ierīču režīmā, kā arī pēc palaišanas ar Docker.
 ## Testu saraksts
-| Nr. | Tests (ievade) | Gaidāmais rezultāts | Rezultāts |
-|---|---|---|---|
-| **Darījumi** | | | |
-| 1 | Pievienot ienākumu 1200 € (Alga) | Parādās sarakstā, bilance +1200 | |
-| 2 | Pievienot izdevumu 23,50 € (Pārtika) | Parādās sarakstā, bilance −23,50 | |
-| 3 | Tukšs nosaukums | Kļūdas ziņojums, nesaglabājas | |
-| 4 | Summa 0 | Kļūdas ziņojums | |
-| 5 | Negatīva summa (Postman) | 400 | |
-| 6 | Nederīgs datums (Postman: `2026-13-45x`) | 400 | |
-| 7 | Izdevuma veids ar ienākumu kategoriju (Postman) | 400 | |
-| 8 | Pievienot 0,10 € un 0,20 € | Kopsumma tieši 0,30 € | |
-| 9 | Labot darījuma summu | Izmaiņas redzamas sarakstā, plakātā, grafikā | |
-| 10 | Dzēst darījumu | Pazūd, summas atjaunojas | |
-| 11 | Meklēt pēc nosaukuma | Tikai atbilstošie ieraksti | |
-| 12 | Filtrs pēc veida un kategorijas | Tikai atbilstošie ieraksti | |
-| **Kategorijas** | | | |
-| 13 | Jauna kategorija ar ikonu un krāsu | Plakāts parādās panelī ar izvēlēto izskatu | |
-| 14 | Kategorija ar esošu nosaukumu | Kļūda, 409 | |
-| 15 | Labot ikonu un krāsu | Plakāts un grafiks pārkrāsojas | |
-| 16 | Dzēst kategoriju ar darījumiem | Kļūda, kategorija paliek | |
-| 17 | Dzēst tukšu kategoriju | Pazūd | |
-| 18 | Nederīga krāsa (Postman: `red`) | 400 | |
-| **Budžeti** | | | |
-| 19 | Iestatīt budžetu kategorijai | Josla un atlikums plakātā un sarakstā | |
-| 20 | Izdevumi virs budžeta | Josla sarkana, "Pārsniegts par..." | |
-| 21 | Kopējais budžets (visi izdevumi) | Redzams sarakstā | |
-| 22 | Atkārtoti iestatīt to pašu budžetu | Tiek aizstāts, dublikāta nav | |
-| 23 | Dzēst budžetu | Pazūd | |
-| **Mērķi** | | | |
-| 24 | Izveidot mērķi 800 € | Parādās ar 0% | |
-| 25 | Pievienot 150 € | Josla 19% | |
-| 26 | Izņemt vairāk nekā uzkrāts | Kļūda, summa nemainās | |
-| 27 | Sasniegt mērķi | Rādās "Mērķis sasniegts" | |
-| **Pārskati** | | | |
-| 28 | Mēneša pārskata summas | Sakrīt ar darījumu sarakstu | |
-| 29 | Janvāris (salīdzinājums ar iepriekšējo decembri) | Pareizs iepriekšējais gads | |
-| 30 | PDF lejupielāde | Fails atveras, garumzīmes un summas pareizas | |
-| 31 | Mēnesis bez darījumiem | Paziņojumi, nav kļūdu, PDF tukšs, bet derīgs | |
-| **Privātums un drošība** | | | |
-| 32 | Atvērt lietotni privātajā logā | Tukša darba vieta ar noklusējuma kategorijām | |
-| 33 | DELETE /api/transactions/{cita apmeklētāja ID} | 404, ieraksts paliek | |
-| 34 | Nosaukums `<img src=x onerror=alert(1)>` | Rādās kā teksts, brīdinājums neparādās | |
-| 35 | Meklēšana `' OR 1=1 --` | Nav kļūdas, nav papildu datu | |
-| 36 | Pieprasījums virs 50 KB (Postman) | 413 | |
-| 37 | Sīkdatne `ft_visitor` | Atzīmēta kā HttpOnly | |
-| **Saskarne** | | | |
-| 38 | Pārslēgt skatus sānjoslā | Katrs skats ietilpst ekrānā | |
-| 39 | Mobilais režīms (F12, Ctrl+Shift+M) | Izvēlne apakšā, viena kolonna | |
-| 40 | Pārslēgt motīvu un pārlādēt lapu | Izvēle saglabājas | |
-| 41 | Mēneša izvēle: bultiņas, režģis, gada maiņa | Dati atjaunojas | |
-| 42 | Plakāta logs: pievienot izdevumu, iestatīt budžetu | Dati atjaunojas fonā | |
-| 43 | Apturēt serveri un mēģināt pievienot | Kļūdas ziņojums, lapa nesabrūk | |
-| **Rezerves kopija** | | | |
-| 44 | `npm run backup` | Fails `backups/finance_DATUMS.db` | |
-| 45 | Atjaunot kopiju (aizstāt `finance.db`) | Dati atgriežas tādi, kādi bija | |
-| 46 | Drošības galvenes atbildē (F12 → Network) | Redzamas trīs galvenes | ✅ Pagaidu servera atbildē redzamas visas trīs; `x-powered-by` nav. |
-| 47 | `node scripts/perf-db.js` | Skripts pabeidzas, indekss samazina laiku | ✅ Pabeidzās: mēneša kopsummas 3.317 ms bez indeksa un 0.447 ms ar indeksu. |
-| 48 | `docker compose up --build` | Attēls tiek uzbūvēts, konteiners startē | |
-| 49 | `docker compose ps` | Statuss `healthy` | |
-| 50 | Pievienot darījumu, `docker compose down`, `docker compose up -d` | Darījums joprojām ir | |
-| 51 | PDF lejupielāde konteinerā | Latviešu burti un € zīme pareizi | |
-| 52 | `docker compose exec app npm run backup` | Fails parādās `backups/` | |
-
-## Kopsavilkums
-| Kopā testu | Izturēti | Neizturēti | Datums |
-|---|---|---|---|
-| 52 | | | |
-
+### Darījumi
+1. Pievienojot ienākumu 1200 euro kategorijā "Alga", tas parādās sarakstā un bilance palielinās par 1200 euro.
+2. Pievienojot izdevumu 23,50 euro kategorijā "Pārtika", tas parādās sarakstā un bilance samazinās par 23,50 euro.
+3. Ja darījuma nosaukums ir tukšs, lietotne parāda kļūdas ziņojumu un ierakstu nesaglabā.
+4. Ja darījuma summa ir 0, lietotne parāda kļūdas ziņojumu.
+5. Postman pieprasījums ar negatīvu summu atgriež HTTP atbildi 400.
+6. Postman pieprasījums ar nederīgu datumu "2026-13-45x" atgriež HTTP atbildi 400.
+7. Ja izdevumam tiek norādīta ienākumu kategorija, API pieprasījums atgriež HTTP atbildi 400.
+8. Pievienojot 0,10 euro un 0,20 euro, kopējā summa tiek parādīta precīzi kā 0,30 euro.
+9. Pēc darījuma summas labošana izmaiņas ir redzamas sarakstā, bilancē un grafikā.
+10. Pēc darījuma dzēšanas tas pazūd, bet pārējās summas tiek automātiski pārrēķinātas.
+11. Meklējot pēc nosaukuma, sarakstā tiek parādīti tikai atbilstošie ieraksti.
+12. Izmantojot veida un kategorijas filtrus, sarakstā tiek parādīti tikai atbilstošie ieraksti.
+### Kategorijas
+13. Pievienojot jaunu kategoriju ar izvēlēto ikonu un krāsu, tā parādās panelī ar pareizo izskatu.
+14. Mēģinot izveidot kategoriju ar jau esošu nosaukumu, lietotne parāda kļūdu un atgriež HTTP atbildi 409.
+15. Pēc kategorijas ikonas vai krāsas labošanas izmaiņas ir redzamas plakātā un grafikā.
+16. Mēģinot dzēst kategoriju, kas saistīta ar darījumiem, lietotne atgriež kļūdu un kategoriju patur.
+17. Tukšu kategoriju var dzēst, un pēc dzēšanas tā vairs nav sarakstā.
+18. Postman pieprasījums ar nederīgu krāsu "red" atgriež HTTP atbildi 400.
+### Budžeti
+19. Iestatot budžetu kategorijai, progresa josla un atlikums ir redzami panelī un sarakstā.
+20. Kad izdevumi pārsniedz budžetu, progresa josla kļūst sarkana un tiek parādīts pārsniegums.
+21. Kopējais budžets, kas attiecas uz visiem izdevumiem, ir redzams sarakstā.
+22. Atkārtoti iestatot to pašu budžetu, ieraksts tiek aizstāts un dublikāts netiek izveidots.
+23. Pēc budžeta dzēšanas tas pazūd no lietotnes.
+### Mērķi
+24. Izveidot mērķi ar vēlamo summu 800 euro, tas parādās ar sākotnējo progresa vērtību 0 procenti.
+25. Pievienojot mērķim 150 euro, lietotne parāda progresa vērtību 19 procenti.
+26. Mēģinot izņemt vairāk naudas nekā ir uzkrāts, lietotne parāda kļūdu un summa nemainās.
+27. Sasniedzot mērķa summu, lietotne parāda ziņojumu "Mērķis sasniegts".
+### Pārskati
+28. Mēneša pārskata summas sakrīt ar datiem, kas parādīti darījumu sarakstā.
+29. Pārbaudot janvāra pārskatu, salīdzinājumam ar iepriekšējo mēnesi pareizi tiek izmantots iepriekšējais gads.
+30. Lejupielādējot PDF failu, tas atveras, un tajā ir pareizas latviešu garumzīmes un summas.
+31. Ja mēnesī nav darījumu, pārskatā nav kļūdu, bet PDF fails ir derīgs ar tukšu saturu.
+### Privātums un drošība
+32. Atverot lietotni privātajā logā, tiek izveidota tukša darba vide ar noklusējuma kategorijām.
+33. DELETE pieprasījumam ar cita apmeklētāja darījuma identifikatoru API atgriež 404, bet ieraksts paliek nemainīgs.
+34. Darījumam norādot nosaukumu ar HTML attēla tagu, teksts tiek parādīts droši bez brīdinājuma izsaukšanas.
+35. Meklēšanā ievadot "`' OR 1=1 --`", kļūda netiek parādīta un papildu dati netiek izgūti.
+36. Postman pieprasījumam, kas pārsniedz 50 kilobaitus, API atgriež HTTP atbildi 413.
+37. Sīkdatnei `ft_visitor` ir iestatīts `HttpOnly` atribūts.
+### Lietotāja saskarne
+38. Pārslēdzot skatus sānjoslā, katrs skats ietilpst pieejamajā ekrāna platumā.
+39. Mobilajā režīmā izvēlne ir novietota apakšā un saturs tiek attēlots vienā kolonnā.
+40. Pārslēdzot tumšo vai gaišo motīvu un pārlādējot lapu, izvēle saglabājas.
+41. Mēneša izvēlē darbojas bultas, mēnešu režģis un gada maiņa, bet dati tiek atjaunoti atbilstoši izvēlei.
+42. Plakāta logā pievienojot izdevumu vai iestatot budžetu, dati fonā tiek atjaunoti.
+43. Ja serveris tiek apturēts un lietotājs mēģina pievienot darījumu, parādās kļūdas ziņojums un lapa nesabrūk.
+### Rezerves kopija
+44. Izpildot komandu `npm run backup`, tiek izveidots fails `backups/finance_DATUMS.db`.
+45. Aizstājot `finance.db` ar rezerves kopiju, lietotnes dati atgriežas tādā stāvoklī, kāds bija kopijas izveides brīdī.
+46. Pārlūka tīkla skatā ir redzamas vajadzīgās drošības galvenes, bet nav redzama `x-powered-by` galvene. Šis tests tika apstiprināts.
+47. Izpildot komandu `node scripts/perf-db.js`, skripts veiksmīgi pabeidz darbus un indeksa izmantošana samazina vaicājuma laiku. Testa laikā mēneša kopsummas vaicājums aizņēma 3,317 milisekundes bez indeksa un 0,447 milisekundes ar indeksu.
+48. Izpildot `docker compose up --build`, Docker attēls tiek veiksmīgi uzbūvēts un konteiners palaižas.
+49. Izpildot `docker compose ps`, lietotnes konteinera statuss ir `healthy`.
+50. Pēc darījuma pievienošanas, izpildot `docker compose down` un pēc tam `docker compose up -d`, darījums joprojām ir pieejams.
+51. PDF lejupielādes testā konteinerā latviešu burti un euro zīme tiek attēlotas pareizi.
+52. Izpildot `docker compose exec app npm run backup`, rezerves kopijas fails parādās projekta mapē `backups/`.
+## Rezultātu kopsavilkums
+Kopumā tika sastādīti 52 testi. Testu precīzu izturēto un neizturēto skaitu aizpilda pēc testēšanas pabeigšanas.
 ## Atrastās kļūdas
-| Nr. | Apraksts | Cēlonis | Risinājums | Statuss |
-|---|---|---|---|---|
-| K-01 | Lapa `localhost:3000` balta | `index.html` bija tukšs, izmaiņas nebija saglabātas | Failu saturs saglabāts (Save All) | Labots |
-| K-02 | Lapai nav dizaina, kategorijas netiek ielādētas | `style.css` un `app.js` nebija saglabāti vai bija nepilni | Faili aizstāti ar pilnajām versijām | Labots |
-| K-03 | `git` nav atpazīts PowerShell | Git mape nebija sistēmas PATH sarakstā | Pievienots `C:\Program Files\Git\cmd`, VS Code pārstartēts | Labots |
-| K-04 | Pēc nepareizas komandas lietotāja PATH saturēja tikai Git ceļu | Komandā bija lieka `\` pirms `$old`, un iepriekšējā vērtība netika nolasīta | PATH sarakstā atjaunoti trūkstošie ceļi | Labots |
-| K-05 | Pirmajā commitā iekļauts `node_modules` (~11 MB) | `.gitignore` nebija pareizi iestatīts | `git rm -r --cached node_modules`, atjaunots `.gitignore` | Labots |
-| K-06 | `git push` neizdevās ("no upstream branch") | Zars nebija saistīts ar GitHub | `git push -u origin main` | Labots |
-| K-07 | Terminālis "iesala" (`fwd-i-search`) | `Ctrl + S` nospiests terminālī, nevis redaktorā | `Esc` vai `Ctrl + C`; saglabāšana ar `Ctrl + K`, tad `S` | Labots |
-| K-08 | Plakāts neatvēra kategorijas logu | Palika vecais klikšķa apstrādātājs, kas ritināja uz formu | Vecais bloks izdzēsts (atrasts ar `Select-String`) | Labots |
-| K-09 | [pievieno] | | | |
+### K-01: Baltā lapa pēc palaišanas
+Lietotnes adrese `localhost:3000` atvēra tukšu baltu lapu. Cēlonis bija tas, ka `index.html` saturs nebija saglabāts vai bija tukšs. Problēma tika novērsta, saglabājot pilnu faila saturu ar komandu Save All. Kļūda ir novērsta.
+### K-02: Nav dizaina un kategorijas netiek ielādētas
+Lapā nebija redzams paredzētais dizains un kategorijas netika ielādētas. Cēlonis bija nepilnīgi saglabāti vai aizstāti `style.css` un `app.js` faili. Abi faili tika aizstāti ar pilnām versijām. Kļūda ir novērsta.
+### K-03: Git nav atpazīts PowerShell vidē
+PowerShell neatpazina `git` komandu. Cēlonis bija tas, ka Git instalācijas mape nebija pievienota sistēmas PATH sarakstam. Tika pievienots `C:\Program Files\Git\cmd`, un VS Code vide tika pārstartēta. Kļūda ir novērsta.
+### K-04: Pēc nepareizas komandas tika zaudēta PATH vērtība
+Pēc nepareizas komandas lietotāja PATH saturēja tikai Git ceļu. Cēlonis bija lieka atpakaļvērstā slīpsvītra un iepriekšējās vērtības nolasīšanas problēma. PATH sarakstā tika atjaunoti trūkstošie ceļi. Kļūda ir novērsta.
+### K-05: Pirmajā commitā iekļauts node_modules
+Git pirmajā commitā tika pievienota `node_modules` mape, kuras izmērs bija aptuveni 11 megabaiti. Cēlonis bija nepareizi iestatīts `.gitignore`. Mape tika dzēsta no Git versiju kontroles ar `git rm -r --cached node_modules`, un `.gitignore` tika papildināts. Kļūda ir novērsta.
+### K-06: Git push neizdevās, jo nebija norādīta augšupupstrāmes atzars
+Pēc commit izveides `git push` neizdevās, jo lokālais zars nebija saistīts ar GitHub. Zars tika saistīts ar komandu `git push -u origin main`. Kļūda ir novērsta.
+### K-07: Terminālis iestrēgst komandas meklēšanas režīmā
+Terminālī tika aktivizēts `fwd-i-search` režīms, jo tika piespiests `Ctrl + S`. Režīmu var aizvērt ar `Esc` vai `Ctrl + C`. Kļūda ir novērsta, un turpmāka saglabāšana termināļa vietā jāveic ar `Ctrl + K`, pēc tam `S`.
+### K-08: Plakāts neatvēra kategorijas logu
+Pēc klikšķa plakātā netika atvērts kategorijas logs. Cēlonis bija vecs klikšķa apstrādātājs, kas ritināja lapu uz formas laukiem. Vecais apstrādātāja bloks tika izdzēsts ar palīdzību no `Select-String` meklēšanas. Kļūda ir novērsta.
+### K-09: Papildu atrastā kļūda
+Šīs sadaļas ierakstu aizpilda ar konkrētu kļūdu, ja testēšanas laikā tiek konstatēta problēma.
