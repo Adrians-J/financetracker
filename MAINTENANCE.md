@@ -1,110 +1,233 @@
-# Uzturēšana
+# Lietotnes uzturēšana
 
-## 1. Uzturēšanas process
-1. **Problēma vai ideja** tiek reģistrēta kā GitHub Issue ar etiķeti `bug` vai `change-request`.
-2. **Izvērtēšana:** nosaka ietekmi (skat. 4. sadaļu) un prioritāti.
-3. **Izstrāde** atsevišķā commitā vai zarā ar skaidru ziņojumu.
-4. **Pārbaude:** atbilstošie testi no TESTING.md.
-5. **Reģistrācija:** ieraksts CHANGELOG.md un statusa maiņa šajā failā.
-6. **Rezerves kopija** pirms izmaiņām, kas skar datubāzi.
+## Uzturēšanas mērķis
 
-## 2. Problēmu žurnāls
-Atrastās un labotās kļūdas ir sīki aprakstītas TESTING.md sadaļā "Atrastās kļūdas" (K-01 līdz K-08).
+Šajā dokumentā aprakstīts, kā tikt galā ar atrastām kļūdām, plānotām izmaiņām, rezerves kopijām,
+drošības pārbaudēm un veiktspējas uzlabošanu. Uzturēšanas procesam jābūt regulāram, lai
+lietotnes kods, datubāze un dokumentācija saglabātos vienotā stāvoklī.
 
-## 3. Izmaiņu pieprasījumi
-| Nr. | Pieprasījums | Statuss | Lēmums |
-|---|---|---|---|
-| IP-01 | Uzkrājumu mērķi | Īstenots | Atsevišķa tabula, neietekmē bilanci |
-| IP-02 | Kategoriju ikonas un krāsas | Īstenots | Divas jaunas kolonnas, migrācija |
-| IP-03 | PDF CSV vietā | Īstenots | CSV maršruts aizstāts ar PDF |
-| IP-04 | Lietotāju konti (pieteikšanās) | Atmests | Prasīja paroļu uzglabāšanu un augstāku risku, bet mērķis ir brīvi lietojama vietne |
-| IP-05 | Privāta darba vieta katram apmeklētājam | Īstenots | Atrisina datu atdalīšanu bez pieteikšanās |
-| IP-06 | Gada grafiks | Plānots | |
-| IP-07 | Atkārtoti maksājumi | Plānots | |
-| IP-08 | Datuma diapazons vaicājumos | Atlikts | Ieguvums mazāks par 1 ms pie pašreizējā apjoma |
-| IP-09 | Drošības galvenes | Īstenots | Trīs galvenes un x-powered-by izslēgšana |
-| IP-10 | Docker konteinerizācija | Īstenots | Vienāda vide jebkurā datorā, vienkārša palaišana |
+## Uzturēšanas process
 
-## 4. Izmaiņu ietekmes analīze
+### Kļūdas labošanas process
 
-### Piemērs: IP-05 "Privāta darba vieta katram apmeklētājam"
-| Aspekts | Analīze |
-|---|---|
-| **Pamatojums** | Publiski pieejamā vietnē visi redzētu un dzēstu viens otra datus. Konti netika izvēlēti (IP-04). |
-| **Skartie faili** | `db.js` (shēma un migrācija), `visitor.js` (jauns), `server.js`, visi `routes/*` (filtrs `user_id`), `public/app.js` (izsauc `/api/session`) |
-| **Skartie dati** | Visās tabulās pievienota kolonna `user_id`. Tabula `categories` pārbūvēta, jo mainījās `UNIQUE` ierobežojums. |
-| **Riski** | Datu zudums migrācijā; darba vietas zudums, dzēšot sīkdatni; masveida darba vietu veidošana |
-| **Risku mazināšana** | Rezerves kopija pirms migrācijas; ierobežojums 20 jaunām darba vietām stundā no vienas IP un kopējais limits; neaktīvo dzēšana pēc 90 dienām |
-| **Veiktspēja** | Katram pieprasījumam pievienots viens papildu vaicājums (`visitors`); izveidoti indeksi uz `user_id` |
-| **Drošība** | Jauns uzbrukuma virsmas punkts ir sīkdatne: `HttpOnly`, `SameSite`, glabājas tikai jaucējkods; katrs vaicājums ar `user_id` |
-| **Atcelšanas plāns** | Atjaunot datubāzes kopiju no `backups/` un `git revert` uz izmaiņu commitu |
-| **Testi** | TESTING.md: 32–37 |
-| **Lēmums** | Īstenots |
+1. Atrasto problēmu apraksta GitHub Issue, norādot atkārtošanas soļus un sagaidāmo rezultātu.
+2. Pārbauda, vai problēma skar lietotāja saskarni, REST API, datubāzi vai konfigurāciju.
+3. Pirms datubāzes izmaiņām izveido rezerves kopiju.
+4. Kļūdu labo atsevišķā commitā vai zarā ar skaidru ziņojumu.
+5. Pēc labošanas izpilda atbilstošos testus no faila TESTING.md.
+6. Izmaiņas ieraksta CHANGELOG.md.
+7. Ja kļūda bija atrasta testēšanas laikā, testu informācijā papildina aprakstu par cēloni, risinājumu un statusu.
 
-### IP-10 "Docker konteinerizācija"
-| Aspekts | Analīze |
-|---|---|
-| **Skartie faili** | Jauni: `Dockerfile`, `.dockerignore`, `docker-compose.yml`. Lietotnes kods nav mainīts; atjaunināta dokumentācija (`README.md`, `TESTING.md`, `CHANGELOG.md`, `MAINTENANCE.md`). |
-| **Riski** | Datu zudums, dzēšot konteineru; PDF burti Linux vidē; nepareiza sīkdatnes `Secure` atzīme lokāli |
-| **Mazināšana** | Datubāze atsevišķā sējumā; DejaVu fonts uzstādīts attēlā; `NODE_ENV=production` tikai aiz HTTPS |
-| **Atcelšana** | Dzēst trīs jaunos failus, lokāla palaišana ar `npm start` paliek nemainīta |
-| **Testi** | TESTING.md: 48–52 |
-| **Lēmums** | Īstenots |
+### Izmaiņu pieprasījumu process
 
-### Veidne nākamajām izmaiņām
-Kopē tabulu no IP-05 un aizpildi tās pašas rindas: pamatojums, skartie faili, dati, riski, veiktspēja, drošība, atcelšanas plāns, testi, lēmums.
+1. Pieņemtais pieprasījums tiek aprakstīts ar konkrētu mērķi.
+2. Nosaka prioritāti un nepieciešamību.
+3. Izanalizē ietekmi uz failiem, datiem, drošību, veiktspēju un dokumentāciju.
+4. Ja izmaiņa ir nozīmīga, tā tiek sadalīta mazākos izpildāmos darbos.
+5. Pēc izmaiņu ieviešanas tiek pārbaudīta esošā funkcionalitāte, lai jauna iespēja neizraisītu regresiju.
 
-## 5. Veiktspējas rādītāji
-Mērījumi veikti 2026-12-04 ar `node scripts/perf-db.js` un `node scripts/perf-http.js`.
+## Atrasto kļūdu žurnāls
 
-### Datubāzes vaicājumi (100 000 darījumu, 50 darba vietas)
-| Vaicājums | Bez indeksa (ms) | Ar indeksu (ms) | Indekss + diapazons (ms) |
-|---|---|---|---|
-| Mēneša kopsummas | 3.317 | 0.447 | 0.243 |
-| Izdevumi pa kategorijām | 6.123 | 0.549 | 0.281 |
-| Darījumu saraksts | 3.686 | 0.459 | 0.222 |
+Testēšanas laikā tika atklātas vairākas kļūdas. Tās dokumentētas failā TESTING.md sadaļā
+"Atrastās kļūdas". Problēmas K-01 līdz K-08 ir novērstas un pārbaudītas.
 
-Izpildes plāns: bez indeksa `SCAN t`, ar indeksu `SEARCH t USING INDEX idx_tx_user_date (user_id=?)`; datuma diapazonam indekss tiek izmantots arī datuma robežām.
+## Izmaiņu pieprasījumu žurnāls
 
-### HTTP atbildes laiki (500 darījumi mēnesī, 50 atkārtojumi)
-| Pieprasījums | Vidēji (ms) | p95 (ms) | Izmērs (KB) |
-|---|---|---|---|
-| GET /api/transactions | 14.1 | 16.3 | 84.5 |
-| GET /api/reports/monthly | 14.5 | 16.1 | 0.3 |
-| GET /api/budgets | 13.3 | 16.4 | 0.0 |
-| GET /api/categories | 14.3 | 16.3 | 0.7 |
-| GET /api/reports/pdf | 89.8 | 105.5 | 58.7 |
+### IP-01: Uzkrājumu mērķi
 
-### Secinājumi
-- Indekss `idx_tx_user_date` samazināja mēneša kopsummu vaicājuma laiku no 3.317 ms uz 0.447 ms (7.4 reizes),
-  jo SQLite vairs neskenē visu tabulu, bet meklē tikai apmeklētāja ierakstus.
-- Pašreizējā vaicājuma forma `substr(transaction_date,1,7) = ?` neļauj indeksam izmantot datumu.
-  Datuma diapazons ir ātrāks, bet absolūtais ieguvums ir 0.204 ms, tāpēc izmaiņa (IP-08) atlikta,
-  līdz datu apjoms būtiski pieaugs.
-- Lēnākais pieprasījums ir GET /api/reports/pdf (89.8 ms), kas ir pieņemams interaktīvai lietotnei.
-## 6. Labās prakses principi
-- Maza, skaidra izmaiņa katrā commitā ar aprakstošu ziņojumu
-- Rezerves kopija pirms datubāzes izmaiņām
-- Paroles un noslēpumi netiek glabāti repozitorijā; `.gitignore` izslēdz `node_modules`, `*.db`, `backups/`
-- Atkarību pārbaude ar `npm audit` un `npm outdated`
-- Katra izmaiņa tiek ierakstīta CHANGELOG.md un pārbaudīta ar testiem
+Pieprasījums ir īstenots. Katram apmeklētājam ir pieejami savi uzkrājumu mērķi. Tie tiek glabāti
+atsevišķā tabulā un tieši neietekmē darījumu bilanci.
 
-## 7. Rezerves kopiju un atjaunošanas procedūra
-1. Kopija: `npm run backup` (mape `backups/`).
-2. Atjaunošana: apturēt serveri, aizstāt `finance.db` ar kopiju, palaist serveri.
-3. Pārbaude: atvērt lietotni un salīdzināt ierakstu skaitu ar TESTING.md 45. testu.
+### IP-02: Kategoriju ikonas un krāsas
 
-## 8. Drošības apskats (2026-12-04)
-| Joma | Pārbaude | Rezultāts |
-|---|---|---|
-| Atkarības | `npm audit`, `npm outdated` | 0 kritisku, 0 augstu, 0 vidēju un 0 zemu ievainojamību; novecojušu atkarību nav |
-| SQL injekcija | Visi vaicājumi parametrizēti; `${}` SQL tekstā tikai `db.js` ar fiksētiem tabulu nosaukumiem | OK |
-| XSS | `innerHTML` vietas pārbaudītas, lietotāja teksts iet caur `esc()`; krāsa validēta serverī | OK |
-| Sīkdatne | `HttpOnly`, `SameSite=Lax`, `Secure` produkcijā; datubāzē tikai jaucējkods | OK |
-| Datu izolācija | Katrs vaicājums ar `user_id`; cita ieraksta numurs atgriež 404 (TESTING.md, 33) | OK |
-| Ievades ierobežojumi | JSON līdz 50 KB, validācija serverī, `CHECK` ierobežojumi datubāzē | OK |
-| Ātruma ierobežojumi | 20 jaunas darba vietas stundā no IP, kopējais darba vietu limits | OK |
-| Galvenes | `nosniff`, `DENY`, `Referrer-Policy: strict-origin-when-cross-origin`; `x-powered-by` izslēgts | OK |
-| Noslēpumi repozitorijā | `git ls-files` nerāda `.db`, `.env`, `backups/` | OK |
-| Kļūdu ziņojumi | Serveris atgriež vispārīgu tekstu, nevis steka izvadu | OK |
-| Zināmais risks | Chart.js un fonti tiek ielādēti no ārējiem serveriem bez `integrity` pārbaudes | Pieņemts; uzlabojums: lokāli faili vai SRI |
+Pieprasījums ir īstenots. Kategoriju tabulai pievienotas ikonas un krāsas kolonnas. Datu migrācijas
+procesā esošajām kategorijām tiek piešķirti noklusējuma iestatījumi.
+
+### IP-03: PDF pārskati
+
+Pieprasījums ir īstenots. CSV pārskata vietā lietotnei pievienots PDF pārskats ar izvēlētā mēneša
+darījumiem un kopsummām.
+
+### IP-04: Lietotāju konti
+
+Pieprasījums nav īstenots. Pieteikšanās sistēma prasītu paroles, drošības politikas un kontu
+administrēšanu. Lietotnes paredzētajam mērķim tas nebija nepieciešams.
+
+### IP-05: Privāta darba vieta katram apmeklētājam
+
+Pieprasījums ir īstenots. Apmeklētāji tiek atdalīti pēc nejauši izveidotās HttpOnly sīkdatnes.
+Datubāzes ierakstos glabājas darba vietas identifikatora jaucējkods, nevis pati sīkdatnes vērtība.
+
+### IP-06: Gada grafiks
+
+Šis pieprasījums ir plānots. Pirmajā izstrādes posmā jāizlemj, kādā formātā grafiks būs pārskatāmāks.
+
+### IP-07: Atkārtoti maksājumi
+
+Šis pieprasījums ir plānots. Pirms ieviešanas jāpārbauda, kādiem periodiem un lietotāja
+iestatījumiem periodiski darījumi būtu jāģenerē.
+
+### IP-08: Datuma diapazons vaicājumos
+
+Šis pieprasījums ir atlikts. Pašreizējā datu apjomā absolūtais veiktspējas ieguvums ir mazs.
+Izmaiņas īstenošana jāatsāk, ja datu apjoms būtiski palielinās.
+
+### IP-09: Drošības galvenes
+
+Pieprasījums ir īstenots. Serveris iestata nosaukuma aizsardzības, rāmis aizsardzības un pārsūtīšanas
+politikas galvenes. Galvene x-powered-by ir atspējota.
+
+### IP-10: Docker konteinerizācija
+
+Pieprasījums ir īstenots. Docker konfigurācija ļauj vienādi palaist lietotni datorā, serverī un
+izstrādes vidē. Datubāzei tiek izmantots atsevišķs Docker sējums.
+
+## Izmaiņu ietekmes analīze
+
+### Privātās darba vietas ieviešana
+
+Šī izmaiņa tika nepieciešama, lai publiski pieejamā lietotnē viens apmeklētājs nevarētu skatīt vai
+dzēst cita apmeklētāja datus.
+
+Skartie faili bija db.js, visitor.js, server.js, visi routes mapes maršruti un public/app.js.
+Datubāzes shēmā tika pievienots lietotāja identifikators tabulām un izveidoti atbilstoši
+indeksi.
+
+Galvenie riski bija datu zudums migrācijas laikā, darba vietas zudums pēc sīkdatnes dzēšanas un
+masveida darba vietu izveide. Riskus mazināja pirms migrācijas izveidotā rezerves kopija,
+jauno darba vietu ierobežojums un neaktīvo darba vietu dzēšana pēc 90 dienām.
+
+Katrs pieprasījums tagad tiek saistīts ar atbilstošu darba vietas identifikatoru. Cita apmeklētāja
+ieraksta pieprasījums atgriež 404 atbildi.
+
+Izmaiņas atcelšanai izmanto datubāzes rezerves kopiju un iepriekšējā commita Git revert darbību.
+Pārbaudes aprakstītas TESTING.md testos 32 līdz 37.
+
+### Docker konteinerizācijas ieviešana
+
+Jaunie faili ir Dockerfile, .dockerignore un docker-compose.yml. Lietotnes pamata kods palika
+nemainīgs, bet dokumentācija tika papildināta ar Docker palaišanas un pārbaudes instrukcijām.
+
+Galvenie riski bija datu zudums, ja konteineru dzēšana skar datu sējumu, PDF fontu atveide Linux
+vidē un Secure sīkdatnes iestatījums lokālajā palaišanā.
+
+Riski tika mazināti, glabājot datubāzi atsevišķā Docker sējumā, iekļaujot DejaVu fontus attēlā
+un izmantot Secure iestatījumu tikai HTTPS produkcijas vidē.
+
+Ja Docker palaišanu vajag atcelt, trīs jaunie Docker faili tiek dzēsti un lietotni var palaižt
+ar komandu npm start. Testi 48 līdz 52 TESTING.md pārbauda būvēšanu, veselības stāvokli,
+datu saglabāšanu, PDF un rezerves kopijas.
+
+### Veidne nākamām izmaiņām
+
+Ja projekta izmaiņa ir nozīmīga, tai jāatrod atbildes uz šādiem jautājumiem:
+
+- Kāpēc izmaiņa ir nepieciešama?
+- Kuri faili un datu tabulas tiek mainīti?
+- Kā izmaiņa ietekmē lietotāju, datu drošību un veiktspēju?
+- Kādus jaunus riskus tā rada?
+- Kā riskus var mazināt?
+- Kā izmaiņas var atcelt?
+- Kādi testi jāizpilda pēc izmaiņas?
+
+## Veiktspējas rādītāji
+
+### Datubāzes testēšana
+
+Datubāzes veiktspējas testi izpildīti 2026. gada 4. decembrī ar komandu
+`node scripts/perf-db.js`. Tests tika veidots ar 100 000 darījumiem 50 darba vietām.
+
+Mēneša kopsummas vaicājums bez indeksa aizņēma 3,317 milisekundes, ar indeksu
+0,447 milisekundes un ar indeksu kopā ar datuma diapazonu 0,243 milisekundes.
+
+Izdevumu kopsummas pēc kategorijām bez indeksa aizņēma 6,123 milisekundes, ar indeksu
+0,549 milisekundes un ar indeksu kopā ar datuma diapazonu 0,281 milisekundes.
+
+Darījumu saraksta vaicājums bez indeksa aizņēma 3,686 milisekundes, ar indeksu
+0,459 milisekundes un ar indeksu kopā ar datuma diapazonu 0,222 milisekundes.
+
+Izpildes plānā pirms indeksa tika izmantots pilns darījumu tabulas skenējums. Pēc indeksa izveides
+SQLite meklēja tikai ierakstus konkrētai darba vietai. Indekss tiek izmantots kolonnām
+user_id un transaction_date.
+
+### HTTP atbilžu testēšana
+
+HTTP atbilžu laiki tika mērīti ar komandu `node scripts/perf-http.js`. Katrs pieprasījums tika
+atkārtots 50 reizes. Testā tika izmantoti 500 mēneša darījumi.
+
+Darījumu saraksta pieprasījums vidēji aizņēma 14,1 milisekundi. Mēneša pārskata pieprasījums
+vidēji aizņēma 14,5 milisekundes. Budžetu pieprasījums vidēji aizņēma 13,3 milisekundes.
+Kategoriju pieprasījums vidēji aizņēma 14,3 milisekundes. PDF pārskata izveide vidēji aizņēma
+89,8 milisekundes.
+
+### Veiktspējas secinājumi
+
+Indekss idx_tx_user_date samazināja mēneša kopsummas vaicājuma laiku no 3,317 uz
+0,447 milisekundēm. Tas ir aptuveni 7,4 reizes ātrāks vaicājums.
+
+Pašreizējā vaicājuma forma ar substr(transaction_date, 1, 7) indeksu pilnībā neizmanto datuma
+filtru. Tāpēc ieteicama datuma robežvērtību izmantošana ar lielāku datu apjomu.
+
+Lēnākais ir PDF pārskata pieprasījums. 89,8 milisekundes ir pieņemams laiks interaktīvai
+lietotnei.
+
+## Labās uzturēšanas prakses
+
+- Katru izmaiņu veic mazā, pārskatāmā un pārbaudāmā apjomā.
+- Rezerves kopija tiek izveidota pirms datubāzes izmaiņām.
+- Katram commitam tiek izmantots saprotams apraksts.
+- Paroles un citi slepeni dati netiek glabāti repozitorijā.
+- `.gitignore` izslēdz node_modules, datubāzes failus un rezerves kopiju mapi.
+- Atkarības pārbauda ar `npm audit` un `npm outdated`.
+- Katras izmaiņas rezultāts tiek aprakstīts CHANGELOG.md.
+- Pēc būtiskām izmaiņām jāpārbauda TESTING.md testa saraksts.
+
+## Rezerves kopiju izveide un atjaunošana
+
+Rezerves kopiju izveido ar komandu `npm run backup`. Kopija tiek saglabāta mapē backups/
+SQLite backup metodes veidā, tāpēc tā ir droša arī lietotnes darbības laikā.
+
+Atjaunošanai serveris vispirms jāaptur. Pēc tam paredzētais datubāzes fails finance.db tiek
+aizstāts ar izvēlēto kopiju no mapes backups/. Pēc aizstāšanas serveris jāpalaiž atkārtoti.
+
+Atjaunošanas precizitāti pārbauda, atverot lietotni un salīdzinot ierakstus ar testu
+TESTING.md 45. testa rezultātu.
+
+Ja lietotne darbojas Docker vidē, rezerves kopija tiek izveidota ar komandu
+`docker compose exec app npm run backup`.
+
+## Drošības apskats
+
+Drošības pārbaude veikta 2026. gada 4. decembrī.
+
+Atkarības tika pārbaudītas ar npm audit un npm outdated. Kritisku, augstu, vidēju vai zemu
+ievainojamību netika atrasts, un novecojušas atkarības netika konstatētas.
+
+Visi SQL vaicājumi izmanto parametrizētus argumentus. Lietotāja teksts netiek tieši ievietots SQL
+teksta datu vaicājumā.
+
+Lietotāja ievadītais teksts tiek ekranēts frontendā pirms attēlošanas. Krāsas serverī tiek
+validētas ar paredzēto formātu.
+
+Sīkdatne ft_visitor izmanto HttpOnly, SameSite=Lax un Secure iestatījumus produkcijas vidē.
+Datubāzē tiek glabāts tikai sīkdatnes identifikatora jaucējkods.
+
+Katrs darba vietas vaicājums izmanto user_id parametru. Ja tiek pieprasīts cita apmeklētāja
+ieraksts, API atgriež 404 atbildi.
+
+JSON pieprasījumu lielums ir ierobežots līdz 50 kilobaitiem. Dati tiek validēti serverī un
+datubāzes tabulās ir definēti papildu CHECK ierobežojumi.
+
+Serveris pieļauj ne vairāk kā 20 jaunas darba vietas stundā no vienas IP adreses. Ir iestatīts
+kopējais darba vietu skaita ierobežojums.
+
+HTTP atbildes satur nosniff, DENY un Referrer-Policy: strict-origin-when-cross-origin galvenes.
+Galvene x-powered-by netiek nosūtīta.
+
+Git repozitorijā netiek glabāti `.db`, `.env` faili, node_modules mape vai rezerves kopijas.
+
+Ja lietotnē rodas kļūda, API atgriež vispārīgu ziņojumu, nevis iekšējo steka izdruku.
+
+Chart.js bibliotēka un fonti tiek ielādēti no ārējiem serveriem. Šobrīd nav ieviesta integritātes
+pārbaude un lokāla failu kopija. Ieteicamais uzlabojums ir pievienot lokālus failus vai SRI
+integritātes pārbaudi.
