@@ -23,6 +23,7 @@ Atrastās un labotās kļūdas ir sīki aprakstītas TESTING.md sadaļā "Atrast
 | IP-07 | Atkārtoti maksājumi | Plānots | |
 | IP-08 | Datuma diapazons vaicājumos | Atlikts | Ieguvums mazāks par 1 ms pie pašreizējā apjoma |
 | IP-09 | Drošības galvenes | Īstenots | Trīs galvenes un x-powered-by izslēgšana |
+| IP-10 | Docker konteinerizācija | Īstenots | Vienāda vide jebkurā datorā, vienkārša palaišana |
 
 ## 4. Izmaiņu ietekmes analīze
 
@@ -38,6 +39,16 @@ Atrastās un labotās kļūdas ir sīki aprakstītas TESTING.md sadaļā "Atrast
 | **Drošība** | Jauns uzbrukuma virsmas punkts ir sīkdatne: `HttpOnly`, `SameSite`, glabājas tikai jaucējkods; katrs vaicājums ar `user_id` |
 | **Atcelšanas plāns** | Atjaunot datubāzes kopiju no `backups/` un `git revert` uz izmaiņu commitu |
 | **Testi** | TESTING.md: 32–37 |
+| **Lēmums** | Īstenots |
+
+### IP-10 "Docker konteinerizācija"
+| Aspekts | Analīze |
+|---|---|
+| **Skartie faili** | Jauni: `Dockerfile`, `.dockerignore`, `docker-compose.yml`. Lietotnes kods nav mainīts; atjaunināta dokumentācija (`README.md`, `TESTING.md`, `CHANGELOG.md`, `MAINTENANCE.md`). |
+| **Riski** | Datu zudums, dzēšot konteineru; PDF burti Linux vidē; nepareiza sīkdatnes `Secure` atzīme lokāli |
+| **Mazināšana** | Datubāze atsevišķā sējumā; DejaVu fonts uzstādīts attēlā; `NODE_ENV=production` tikai aiz HTTPS |
+| **Atcelšana** | Dzēst trīs jaunos failus, lokāla palaišana ar `npm start` paliek nemainīta |
+| **Testi** | TESTING.md: 48–52 |
 | **Lēmums** | Īstenots |
 
 ### Veidne nākamajām izmaiņām

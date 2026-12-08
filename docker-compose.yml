@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      DB_PATH: /data/finance.db
+      # NODE_ENV: production   # ieslēdz tikai tad, ja vietne tiek rādīta caur HTTPS
+    volumes:
+      - finance-data:/data       # datubāze paliek arī pēc konteinera dzēšanas
+      - ./backups:/app/backups   # rezerves kopijas parādās tavā projekta mapē
+    restart: unless-stopped
+
+volumes:
+  finance-data:

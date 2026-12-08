@@ -33,6 +33,21 @@ Lietotne atveras adresē http://localhost:3000. Datubāzes fails `finance.db` ti
 | `NODE_ENV=production` | sīkdatne tiek sūtīta tikai pa HTTPS |
 | `MAX_VISITORS` | maksimālais darba vietu skaits (noklusējums 5000) |
 
+## Palaišana ar Docker
+```bash
+docker compose up --build
+```
+Lietotne atveras adresē http://localhost:3000. Datubāze tiek glabāta Docker sējumā `finance-data`
+(kartēts uz `/data`), tāpēc dati saglabājas pēc konteinera pārstartēšanas. Rezerves kopiju izveido ar:
+```bash
+docker compose exec app npm run backup
+```
+Kopija parādās projekta mapē `backups/`. Konteinera statusu pārbaudi ar `docker compose ps` — tam
+jābūt `healthy`. Priekšplāna režīmu apturi ar `Ctrl + C`; fonā palaid ar `docker compose up -d`
+un apturi ar `docker compose down`. Dati saglabājas pēc `docker compose down` un tiek dzēsti tikai
+ar `docker compose down -v`. Lai pārbaudītu datu saglabāšanu, pievieno lietotnē ierakstu, izpildi
+`docker compose down` un `docker compose up -d`, pēc tam pārliecinies, ka ieraksts joprojām ir pieejams.
+
 ## Funkcijas
 - Darījumu pievienošana, labošana, dzēšana; meklēšana un filtri (veids, kategorija, nosaukums)
 - Kategorijas ar izvēlētu ikonu un krāsu; kategoriju nevar dzēst, ja tā tiek izmantota

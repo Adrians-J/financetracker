@@ -1,5 +1,10 @@
 # Izmaiņu vēsture
 
+## [0.9.0] 2026-12-08
+### Pievienots
+- Docker: `Dockerfile` (divu posmu), `.dockerignore`, `docker-compose.yml`
+- Datubāzes sējums `finance-data`, veselības pārbaude, lietotne darbojas bez root tiesībām
+
 ## [0.8.0] 2026-12-04
 ### Pievienots
 - Veiktspējas mērījumu skripti `scripts/perf-db.js`, `scripts/perf-http.js`
