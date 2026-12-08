@@ -207,9 +207,9 @@ public/            frontend (index.html, style.css, app.js)
 - [pievieno savas atrastās problēmas]
 
 ## Izmantotie rīki
-Projekts izstrādāts prakses laikā. Koda izstrādē izmantots AI palīgs (Claude) kā mācību un
-izstrādes atbalsts. Arhitektūra, testēšana un galīgie lēmumi pieņemti paša izstrādātāja ziņā.
-[Pārbaudi ar skolotāju, kā šis teikums jāformulē.]
+Projekts izstrādāts prakses laikā. Izstrādes procesā AI rīks tika izmantots ierobežotā apjomā
+kā palīgs informācijas meklēšanai un nelielu kodu fragmentu izveidei. Lietotnes arhitektūru,
+koda izmaiņas, testēšanu un galīgos lēmumus veica izstrādātājs.
 
 ## Autors
-[Vārds Uzvārds], [grupa], [datums]
+Adriāns Jērcītis 27grupa
