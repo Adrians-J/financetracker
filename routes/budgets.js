@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const db = require('../db');
 
-// GET /api/budgets?month=11&year=2026
+// Atgriež budžetus norādītajam mēnesim un gadam.
 router.get('/', (req, res) => {
   const month = Number(req.query.month);
   const year = Number(req.query.year);
@@ -25,7 +25,7 @@ router.get('/', (req, res) => {
   })));
 });
 
-// POST /api/budgets  { category_id (vai null), month, year, amount }
+// Izveido budžetu, norādot kategoriju (vai null visām kategorijām), mēnesi, gadu un summu.
 router.post('/', (req, res) => {
   const { category_id = null, month, year, amount } = req.body;
   const cents = Math.round(Number(amount) * 100);

@@ -12,7 +12,7 @@ function validate(b) {
   return errors;
 }
 
-// GET /api/transactions?month=2026-11&category_id=3&type=expense&q=maxima
+// Atgriež darījumus, kurus var filtrēt pēc mēneša, kategorijas, veida un nosaukuma.
 router.get('/', (req, res) => {
   const { month, category_id, type, q } = req.query;
   let sql = `SELECT t.*, c.name AS category_name

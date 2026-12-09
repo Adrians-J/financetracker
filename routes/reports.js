@@ -12,7 +12,7 @@ const FONT_SETS = [
 ];
 const FONTS = FONT_SETS.find(([r, b]) => fs.existsSync(r) && fs.existsSync(b));
 
-// GET /api/reports/monthly?month=2026-11
+// Atgriež mēneša pārskatu ar ieņēmumiem, izdevumiem, atlikumu un izdevumiem pa kategorijām.
 router.get('/monthly', (req, res) => {
   const month = req.query.month;
   if (!/^\d{4}-\d{2}$/.test(month || '')) return res.status(400).json({ error: 'Norādi month=YYYY-MM' });
@@ -32,7 +32,7 @@ router.get('/monthly', (req, res) => {
   res.json({ month, ...totals, balance_cents: totals.income_cents - totals.expense_cents, byCategory });
 });
 
-// GET /api/reports/pdf?month=2026-11  ->  PDF pārskats
+// Izveido PDF pārskatu par norādīto mēnesi.
 router.get('/pdf', (req, res) => {
   const month = req.query.month;
   if (!/^\d{4}-\d{2}$/.test(month || '')) return res.status(400).json({ error: 'Norādi month=YYYY-MM' });

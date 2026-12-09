@@ -15,7 +15,7 @@ router.post('/', (req, res) => {
   res.status(201).json({ id: info.lastInsertRowid });
 });
 
-// POST /api/goals/:id/deposit  { amount }  (negatīva summa = izņemšana)
+// Iemaksā norādīto summu uzkrājuma mērķī; negatīva summa nozīmē naudas izņemšanu.
 router.post('/:id/deposit', (req, res) => {
   const cents = Math.round(Number(req.body.amount) * 100);
   if (!Number.isFinite(cents) || cents === 0) return res.status(400).json({ error: 'Norādi summu' });
