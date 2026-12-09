@@ -8,8 +8,8 @@ lejupielādi. Katrs apmeklētājs automātiski saņem savu privāto darba vietu 
 | Daļa | Rīks |
 |---|---|
 | Serveris | Node.js, Express |
-| Datubāze | SQLite (better-sqlite3) |
-| Lietotāja saskarne | HTML, CSS, JavaScript (bez ietvara), Chart.js |
+| Datubāze | SQLite |
+| Lietotāja saskarne | HTML, CSS, JavaScript, Chart.js |
 | PDF pārskats | pdfkit |
 | Versiju kontrole | Git, GitHub |
 | API testēšana | Postman |
