@@ -209,7 +209,7 @@ public/            frontend (index.html, style.css, app.js)
 ## Izmantotie rīki
 Projekts izstrādāts prakses laikā. Izstrādes procesā AI rīks tika izmantots ierobežotā apjomā
 kā palīgs informācijas meklēšanai un nelielu kodu fragmentu izveidei. Lietotnes arhitektūru,
-koda izmaiņas, testēšanu un galīgos lēmumus veica izstrādātājs.
+koda izmaiņas, testēšanu, kodu rakstīšana un galīgos lēmumus veica izstrādātājs.
 
 ## Autors
 Adriāns Jērcītis 27grupa
